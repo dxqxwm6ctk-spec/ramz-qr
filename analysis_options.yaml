@@ -1,0 +1,16 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # إصدارات Flutter الجديدة (3.47+) نقلت material إلى حزمة material_ui.
+    # نبقى على flutter/material.dart حتى يشتغل المشروع على الإصدارات الأقدم والأحدث.
+    deprecated_member_use: ignore
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+
+linter:
+  rules:
+    prefer_single_quotes: true
+    prefer_const_constructors: true
