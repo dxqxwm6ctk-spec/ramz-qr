@@ -1,6 +1,7 @@
 # يبني نسخة iOS موقّعة لتطبيق رَمز ويرفعها على TestFlight.
-# يحتاج حساب Apple Developer مدفوع، وتطبيق مسجّل في App Store Connect،
-# والأسرار (Secrets) المشروحة في README.md.
+# التوقيع تلقائي: Xcode بيستعمل شهادة توزيع محفوظة عند Apple (cloud-managed)
+# وبيعمل الـ provisioning profile لحاله، عن طريق مفتاح App Store Connect API.
+# بيحتاج 3 أسرار بس، مشروحة في README.md.
 name: iOS TestFlight
 
 on:
@@ -20,6 +21,7 @@ concurrency:
 
 env:
   FLUTTER_VERSION: '3.50.3'
+  BUNDLE_ID: 'com.alhasan.ramz'
 
 jobs:
   testflight:
@@ -32,16 +34,12 @@ jobs:
 
       - name: Check that all secrets are set
         env:
-          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
-          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
-          BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
         run: |
           missing=0
-          for name in BUILD_CERTIFICATE_BASE64 P12_PASSWORD BUILD_PROVISION_PROFILE_BASE64 \
-                      APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_PRIVATE_KEY; do
+          for name in APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_PRIVATE_KEY; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing secret: $name"
               missing=1
@@ -49,97 +47,47 @@ jobs:
           done
           exit $missing
 
-      - name: Install certificate and provisioning profile
-        id: signing
+      - name: Write the API key file
+        id: key
         env:
-          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
-          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
-          BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          CERTIFICATE_PATH="$RUNNER_TEMP/build_certificate.p12"
-          PROFILE_PATH="$RUNNER_TEMP/build_profile.mobileprovision"
-          PROFILE_PLIST="$RUNNER_TEMP/build_profile.plist"
-          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
-          KEYCHAIN_PASSWORD="$(openssl rand -base64 32)"
-
-          echo -n "$BUILD_CERTIFICATE_BASE64" | base64 --decode -o "$CERTIFICATE_PATH"
-          echo -n "$BUILD_PROVISION_PROFILE_BASE64" | base64 --decode -o "$PROFILE_PATH"
-
-          # Temporary keychain that only lives for this run.
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security import "$CERTIFICATE_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
-          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH" > /dev/null
-          security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
-          security find-identity -v -p codesigning "$KEYCHAIN_PATH"
-
-          # Read the profile to learn its name, UUID, team and bundle id.
-          security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
-          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$PROFILE_PLIST")
-          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$PROFILE_PLIST")
-          TEAM_ID=$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$PROFILE_PLIST")
-          APP_ID=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$PROFILE_PLIST")
-          BUNDLE_ID="${APP_ID#"$TEAM_ID".}"
-          if [[ "$BUNDLE_ID" == *'*'* ]]; then
-            echo "::error::The provisioning profile uses a wildcard App ID ($BUNDLE_ID). Make an App Store profile for your exact bundle id."
+          # altool looks for the key here; xcodebuild gets the path directly.
+          KEY_DIR="$HOME/.appstoreconnect/private_keys"
+          KEY_PATH="$KEY_DIR/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+          mkdir -p "$KEY_DIR"
+          # Accept the .p8 pasted as is, with Windows line endings, or as one line with \n.
+          printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" | sed 's/\\n/\n/g' | tr -d '\r' > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+          if ! grep -q 'BEGIN PRIVATE KEY' "$KEY_PATH" || ! openssl pkey -in "$KEY_PATH" -noout 2>/dev/null; then
+            echo "::error::APP_STORE_CONNECT_PRIVATE_KEY is not a valid .p8 key. Paste the whole file, including the BEGIN and END lines."
             exit 1
           fi
-          if /usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices' "$PROFILE_PLIST" > /dev/null 2>&1; then
-            echo "::error::This is a Development or Ad Hoc profile. TestFlight needs an App Store Connect (distribution) profile."
+          echo "key_path=$KEY_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Find the Team ID
+        id: team
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_PATH: ${{ steps.key.outputs.key_path }}
+          TEAM_ID_OVERRIDE: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if [ -n "$TEAM_ID_OVERRIDE" ]; then
+            TEAM_ID="$TEAM_ID_OVERRIDE"
+            echo "Using Team ID from the APPLE_TEAM_ID variable."
+          else
+            TEAM_ID=$(ruby .github/scripts/asc_team_id.rb "$APP_STORE_CONNECT_KEY_ID" "$APP_STORE_CONNECT_ISSUER_ID" "$KEY_PATH" "$BUNDLE_ID")
+          fi
+          if ! [[ "$TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::Team ID '$TEAM_ID' does not look right. Set a repository variable APPLE_TEAM_ID with your 10-character Team ID."
             exit 1
           fi
-
-          # Xcode 16+ reads profiles from UserData; older versions from MobileDevice.
-          for dir in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" \
-                     "$HOME/Library/MobileDevice/Provisioning Profiles"; do
-            mkdir -p "$dir"
-            cp "$PROFILE_PATH" "$dir/$PROFILE_UUID.mobileprovision"
-          done
-          rm -f "$CERTIFICATE_PATH"
-
-          echo "Profile: $PROFILE_NAME ($PROFILE_UUID), team $TEAM_ID, bundle $BUNDLE_ID"
-          {
-            echo "keychain_path=$KEYCHAIN_PATH"
-            echo "profile_uuid=$PROFILE_UUID"
-            echo "profile_name=$PROFILE_NAME"
-            echo "team_id=$TEAM_ID"
-            echo "bundle_id=$BUNDLE_ID"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Switch Runner to manual signing
-        env:
-          TEAM_ID: ${{ steps.signing.outputs.team_id }}
-          BUNDLE_ID: ${{ steps.signing.outputs.bundle_id }}
-          PROFILE_NAME: ${{ steps.signing.outputs.profile_name }}
-        run: |
-          set -euo pipefail
-          gem list -i xcodeproj > /dev/null || gem install xcodeproj --no-document
-          ruby .github/scripts/use_manual_signing.rb ios/Runner.xcodeproj "$TEAM_ID" "$BUNDLE_ID" "$PROFILE_NAME"
-
-      - name: Write ExportOptions.plist
-        env:
-          TEAM_ID: ${{ steps.signing.outputs.team_id }}
-          BUNDLE_ID: ${{ steps.signing.outputs.bundle_id }}
-          PROFILE_UUID: ${{ steps.signing.outputs.profile_uuid }}
-        run: |
-          set -euo pipefail
-          PLIST="$RUNNER_TEMP/ExportOptions.plist"
-          /usr/libexec/PlistBuddy -c 'Clear dict' "$PLIST" 2>/dev/null || true
-          /usr/libexec/PlistBuddy \
-            -c 'Add :method string app-store-connect' \
-            -c 'Add :destination string export' \
-            -c "Add :teamID string $TEAM_ID" \
-            -c 'Add :signingStyle string manual' \
-            -c 'Add :signingCertificate string Apple Distribution' \
-            -c 'Add :uploadSymbols bool true' \
-            -c 'Add :manageAppVersionAndBuildNumber bool false' \
-            -c 'Add :provisioningProfiles dict' \
-            -c "Add :provisioningProfiles:$BUNDLE_ID string $PROFILE_UUID" \
-            "$PLIST"
-          plutil -lint "$PLIST"
-          cat "$PLIST"
+          echo "Team ID: $TEAM_ID, bundle id: $BUNDLE_ID"
+          echo "team_id=$TEAM_ID" >> "$GITHUB_OUTPUT"
 
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
@@ -151,29 +99,61 @@ jobs:
       - name: Install packages
         run: flutter pub get
 
-      - name: Build signed IPA
+      - name: Build the archive (signed later, at export)
         env:
           BUILD_NUMBER_INPUT: ${{ inputs.build_number }}
         run: |
           set -euo pipefail
           BUILD_NUMBER="${BUILD_NUMBER_INPUT:-${{ github.run_number }}}"
           echo "Build number: $BUILD_NUMBER"
-          flutter build ipa --release \
-            --build-number="$BUILD_NUMBER" \
-            --export-options-plist="$RUNNER_TEMP/ExportOptions.plist"
+          flutter build ipa --release --no-codesign --build-number="$BUILD_NUMBER"
+          ls -d build/ios/archive/Runner.xcarchive
+          /usr/libexec/PlistBuddy -c 'Print :ApplicationProperties' build/ios/archive/Runner.xcarchive/Info.plist
+
+      - name: Write ExportOptions.plist
+        env:
+          TEAM_ID: ${{ steps.team.outputs.team_id }}
+        run: |
+          set -euo pipefail
+          PLIST="$RUNNER_TEMP/ExportOptions.plist"
+          rm -f "$PLIST"
+          /usr/libexec/PlistBuddy \
+            -c 'Add :method string app-store-connect' \
+            -c 'Add :destination string export' \
+            -c "Add :teamID string $TEAM_ID" \
+            -c 'Add :signingStyle string automatic' \
+            -c 'Add :uploadSymbols bool true' \
+            -c 'Add :manageAppVersionAndBuildNumber bool false' \
+            "$PLIST"
+          plutil -lint "$PLIST"
+          cat "$PLIST"
+
+      - name: Sign and export the IPA (cloud signing)
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_PATH: ${{ steps.key.outputs.key_path }}
+        run: |
+          set -euo pipefail
+          rm -rf build/ios/ipa
+          # -allowProvisioningUpdates lets Xcode make the App Store profile and use
+          # Apple's cloud-managed distribution certificate. The key needs the Admin role.
+          xcodebuild -exportArchive \
+            -archivePath build/ios/archive/Runner.xcarchive \
+            -exportPath build/ios/ipa \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
           ls -lh build/ios/ipa/
 
       - name: Upload to TestFlight
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          KEY_DIR="$HOME/.appstoreconnect/private_keys"
-          mkdir -p "$KEY_DIR"
-          printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$KEY_DIR/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
-          chmod 600 "$KEY_DIR/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
           IPA=$(find build/ios/ipa -maxdepth 1 -name '*.ipa' | head -n 1)
           if [ -z "$IPA" ]; then echo "::error::No IPA found"; exit 1; fi
           xcrun altool --upload-app --type ios --file "$IPA" \
@@ -188,12 +168,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Clean up keychain and keys
+      - name: Clean up keys
         if: always()
         run: |
-          if [ -n "${{ steps.signing.outputs.keychain_path }}" ]; then
-            security delete-keychain "${{ steps.signing.outputs.keychain_path }}" || true
-          fi
           rm -rf "$HOME/.appstoreconnect/private_keys"
           rm -f "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/"*.mobileprovision
           rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/"*.mobileprovision

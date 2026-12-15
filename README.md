@@ -42,37 +42,20 @@ mobile_scanner (المسح) · qr (توليد الرمز) · shared_preferences 
 - مع حساب Apple مجاني التطبيق بيشتغل ٧ أيام، وبعدها بتعيد التثبيت.
 
 ### 2. `ios-testflight.yml` (للرفع على TestFlight)
-- يبني نسخة موقّعة ويرفعها على TestFlight. بيشتغل يدويًا بس.
-- **لازم**: حساب Apple Developer مدفوع، و App ID بنفس الـ bundle id، وتطبيق مسجّل في App Store Connect بنفس الـ bundle id.
-- الـ bundle id والفريق بينقروا تلقائيًا من ملف الـ provisioning profile، فما بتحتاج تعدّل المشروع.
+- يبني نسخة موقّعة ويرفعها على TestFlight. بيشتغل يدويًا بس: **Actions** ← **iOS TestFlight** ← **Run workflow**.
+- **التوقيع تلقائي**: ما في شهادة ولا provisioning profile تعملهم بإيدك. Xcode على جهاز GitHub بيستعمل شهادة توزيع محفوظة عند Apple (cloud-managed) وبيعمل الـ profile لحاله.
+- الـ bundle id هو `com.alhasan.ramz`، ولازم يكون مسجّل كـ App ID، والتطبيق مسجّل في App Store Connect بنفسه.
+- الـ Team ID بينقرا تلقائيًا من الـ API. إذا بدك تحدده بإيدك، اعمل متغيّر (Variables مش Secrets) اسمه `APPLE_TEAM_ID`.
 - رقم البناء = رقم التشغيل، أو اكتب رقم أعلى من آخر رفعة في خانة `build_number`.
+
+**مفتاح الـ API**: App Store Connect ← Users and Access ← Integrations ← App Store Connect API ← Team Keys ← زر +، واختار الدور **Admin**. (الشهادة المحفوظة عند Apple بتحتاج Admin، و App Manager ما بيكفي.) نزّل ملف `AuthKey_XXXX.p8`، بيتنزّل مرة وحدة بس.
 
 الأسرار (Settings ← Secrets and variables ← Actions ← New repository secret):
 
-| الاسم | شو هو ومن وين تجيبه |
+| الاسم | شو تحط فيه |
 | --- | --- |
-| `BUILD_CERTIFICATE_BASE64` | شهادة **Apple Distribution** بصيغة `.p12` محوّلة لـ base64 (من developer.apple.com ← Certificates) |
-| `P12_PASSWORD` | كلمة السر اللي حطيتها لملف الـ `.p12` |
-| `BUILD_PROVISION_PROFILE_BASE64` | ملف provisioning profile من نوع **App Store Connect** للـ App ID تبعك، محوّل لـ base64 (developer.apple.com ← Profiles) |
-| `APP_STORE_CONNECT_KEY_ID` | Key ID لمفتاح API (App Store Connect ← Users and Access ← Integrations ← App Store Connect API، دور App Manager أو Admin) |
-| `APP_STORE_CONNECT_ISSUER_ID` | Issuer ID بنفس الصفحة فوق جدول المفاتيح |
-| `APP_STORE_CONNECT_PRIVATE_KEY` | محتوى ملف `AuthKey_XXXX.p8` كامل كنص (بيتنزّل مرة وحدة بس) |
-
-تحويل ملف لـ base64 بسطر واحد:
-```
-# ماك / لينكس
-base64 -i cert.p12 | tr -d '\n'
-# ويندوز PowerShell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.p12")) | Set-Clipboard
-```
-
-بدون ماك؟ تقدر تعمل الشهادة بـ OpenSSL:
-```
-openssl req -new -newkey rsa:2048 -nodes -keyout dist.key -out dist.csr -subj "/emailAddress=you@example.com/CN=Your Name/C=JO"
-# ارفع dist.csr في developer.apple.com ← Certificates ← Apple Distribution، ونزّل distribution.cer
-openssl x509 -inform DER -in distribution.cer -out dist.pem
-openssl pkcs12 -export -legacy -inkey dist.key -in dist.pem -out cert.p12
-```
-(إذا نسختك من OpenSSL ما بتعرف `-legacy` احذفها.)
+| `APP_STORE_CONNECT_KEY_ID` | الـ Key ID تبع المفتاح (10 حروف وأرقام) |
+| `APP_STORE_CONNECT_ISSUER_ID` | الـ Issuer ID اللي فوق جدول المفاتيح |
+| `APP_STORE_CONNECT_PRIVATE_KEY` | افتح ملف `.p8` بـ Notepad وانسخ كل محتواه، مع سطر BEGIN وسطر END |
 
 > أول مرة بترفع، App Store Connect ممكن يسألك عن التشفير (Export Compliance) قبل ما النسخة تصير متاحة للتجربة. هذا سؤالك إنت تجاوب عليه.
