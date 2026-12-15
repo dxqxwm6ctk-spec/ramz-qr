@@ -63,7 +63,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: const Text('انحذف الرمز'),
+        content: Text('انحذف الرمز'),
         action: SnackBarAction(
           label: 'تراجع',
           textColor: AppColors.lime,
@@ -96,7 +96,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+              padding: EdgeInsets.fromLTRB(20, 24, 20, 0),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
@@ -110,50 +110,50 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ),
                   Text(_countText(shown.length),
                       style:
-                          const TextStyle(fontSize: 13, color: AppColors.mut)),
+                          TextStyle(fontSize: 13, color: AppColors.mut)),
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: EdgeInsets.symmetric(horizontal: 20),
               child: TextField(
                 controller: _search,
                 textInputAction: TextInputAction.search,
-                style: const TextStyle(fontSize: 15),
+                style: TextStyle(fontSize: 15),
                 decoration: fieldDecoration(
                   hint: 'ابحث برابط أو اسم…',
                   radius: 17,
-                  prefix: const Icon(Icons.search_rounded,
+                  prefix: Icon(Icons.search_rounded,
                       size: 20, color: AppColors.mut),
                 ).copyWith(
                   suffixIcon: _search.text.isEmpty
                       ? null
                       : IconButton(
                           tooltip: 'مسح البحث',
-                          icon: const Icon(Icons.close_rounded,
+                          icon: Icon(Icons.close_rounded,
                               size: 18, color: AppColors.mut),
                           onPressed: _search.clear,
                         ),
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
             SizedBox(
               height: 38,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: EdgeInsets.symmetric(horizontal: 20),
                 children: [
                   for (final f in _Filter.values) ...[
-                    if (f != _Filter.values.first) const SizedBox(width: 8),
+                    if (f != _Filter.values.first) SizedBox(width: 8),
                     Tap(
                       onTap: () => setState(() => _filter = f),
                       semanticLabel: f.label,
                       selected: f == _filter,
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        duration: Duration(milliseconds: 180),
+                        padding: EdgeInsets.symmetric(horizontal: 14),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: f == _filter ? AppColors.tx : AppColors.s1,
@@ -170,7 +170,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   color: f == _filter
                                       ? AppColors.onLime
                                       : AppColors.star),
-                              const SizedBox(width: 6),
+                              SizedBox(width: 6),
                             ],
                             Text(
                               f.label,
@@ -194,7 +194,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               child: shown.isEmpty
                   ? _empty(q)
                   : ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+                      padding: EdgeInsets.fromLTRB(20, 18, 20, 12),
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
                       children: [
@@ -203,14 +203,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             padding: EdgeInsets.fromLTRB(
                                 4, g.key == groups.keys.first ? 0 : 10, 4, 8),
                             child: Text(g.key,
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w500,
                                     color: AppColors.mut)),
                           ),
                           for (final it in g.value)
                             Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
+                              padding: EdgeInsets.only(bottom: 8),
                               child: _tile(it),
                             ),
                         ],
@@ -240,13 +240,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
       onDismissed: (_) => _delete(it),
       background: Container(
         alignment: AlignmentDirectional.centerEnd,
-        padding: const EdgeInsets.symmetric(horizontal: 22),
+        padding: EdgeInsets.symmetric(horizontal: 22),
         decoration: BoxDecoration(
-          color: const Color(0x33FF8A80),
+          color: Color(0x33FF8A80),
           borderRadius: BorderRadius.circular(22),
         ),
         child:
-            const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
+            Icon(Icons.delete_outline_rounded, color: AppColors.danger),
       ),
       child: Tap(
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -255,7 +255,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         semanticLabel:
             '${it.title}، ${it.kind == QrKind.scan ? 'مسح' : 'إنشاء'}',
         child: Container(
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: AppColors.s1,
             borderRadius: BorderRadius.circular(22),
@@ -271,7 +271,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     borderRadius: BorderRadius.circular(16)),
                 child: Icon(it.type.icon, size: 22, color: it.type.tileFg),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -279,7 +279,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     Text(it.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                             height: 1.45)),
@@ -291,24 +291,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         overflow: TextOverflow.ellipsis,
                         textDirection: ltr ? TextDirection.ltr : null,
                         textAlign: TextAlign.right,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13, color: AppColors.mut, height: 1.45),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   SmallChip(
                       label: it.kind == QrKind.scan ? 'مسح' : 'إنشاء',
                       lime: it.kind == QrKind.create),
-                  const SizedBox(height: 5),
+                  SizedBox(height: 5),
                   Text(timeLabel(it.createdAt),
                       style:
-                          const TextStyle(fontSize: 12, color: AppColors.dim)),
+                          TextStyle(fontSize: 12, color: AppColors.dim)),
                 ],
               ),
               IconButton(
@@ -333,12 +333,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ? 'اضغط على النجمة بجانب أي عنصر لإضافته هنا.'
             : 'ستظهر رموزك هنا بعد المسح أو الإنشاء.';
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(20),
       children: [
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         DashedBox(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 28),
             child: Column(
               children: [
                 Container(
@@ -347,24 +347,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   decoration: BoxDecoration(
                       color: AppColors.s2,
                       borderRadius: BorderRadius.circular(16)),
-                  child: const Icon(Icons.search_rounded, color: AppColors.mut),
+                  child: Icon(Icons.search_rounded, color: AppColors.mut),
                 ),
-                const SizedBox(height: 10),
-                const Text('لا يوجد شيء هنا',
+                SizedBox(height: 10),
+                Text('لا يوجد شيء هنا',
                     style:
                         TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 6),
+                SizedBox(height: 6),
                 Text(hint,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 13, color: AppColors.mut)),
+                    style: TextStyle(fontSize: 13, color: AppColors.mut)),
                 if (q.isEmpty &&
                     _filter != _Filter.fav &&
                     widget.onCreate != null) ...[
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
                   TextButton.icon(
                     onPressed: widget.onCreate,
-                    icon: const Icon(Icons.add_rounded, color: AppColors.lime),
-                    label: const Text('أنشئ أول رمز',
+                    icon: Icon(Icons.add_rounded, color: AppColors.lime),
+                    label: Text('أنشئ أول رمز',
                         style: TextStyle(color: AppColors.lime)),
                   ),
                 ],
@@ -392,7 +392,7 @@ class _DashedBorder extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final path = Path()
       ..addRRect(RRect.fromRectAndRadius(
-          Offset.zero & size, const Radius.circular(24)));
+          Offset.zero & size, Radius.circular(24)));
     final p = Paint()
       ..color = AppColors.line2
       ..style = PaintingStyle.stroke

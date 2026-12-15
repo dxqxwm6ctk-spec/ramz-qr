@@ -25,18 +25,18 @@ class ScanScreen extends StatefulWidget {
 class _ScanScreenState extends State<ScanScreen>
     with WidgetsBindingObserver, TickerProviderStateMixin {
   final _controller = MobileScannerController(
-    formats: const [BarcodeFormat.qrCode],
+    formats: [BarcodeFormat.qrCode],
     detectionSpeed: DetectionSpeed.normal,
   );
 
   late final AnimationController _line = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1400),
+    duration: Duration(milliseconds: 1400),
   )..repeat(reverse: true);
 
   late final AnimationController _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 700),
+    duration: Duration(milliseconds: 700),
   )..repeat(reverse: true);
 
   bool _routeOpen = false;
@@ -137,11 +137,11 @@ class _ScanScreenState extends State<ScanScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+          padding: EdgeInsets.fromLTRB(20, 24, 20, 10),
           child: Row(
             children: [
-              const RamzLogo(),
-              const SizedBox(width: 10),
+              RamzLogo(),
+              SizedBox(width: 10),
               const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,10 +181,10 @@ class _ScanScreenState extends State<ScanScreen>
         ),
         Expanded(child: _viewfinder()),
         AnimatedSize(
-          duration: const Duration(milliseconds: 220),
+          duration: Duration(milliseconds: 220),
           curve: Curves.easeOut,
           child: _found == null
-              ? const SizedBox(width: double.infinity)
+              ? SizedBox(width: double.infinity)
               : _foundCard(_found!),
         ),
       ],
@@ -193,11 +193,11 @@ class _ScanScreenState extends State<ScanScreen>
 
   Widget _viewfinder() {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      constraints: const BoxConstraints(minHeight: 300),
+      margin: EdgeInsets.symmetric(horizontal: 20),
+      constraints: BoxConstraints(minHeight: 300),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: const Color(0xFF11151B),
+        color: Color(0xFF11151B),
         borderRadius: BorderRadius.circular(32),
         border: Border.all(color: AppColors.line),
       ),
@@ -210,7 +210,7 @@ class _ScanScreenState extends State<ScanScreen>
               onDetect: _onDetect,
               errorBuilder: (context, error) => _cameraError(error),
               placeholderBuilder: (_) =>
-                  const ColoredBox(color: Color(0xFF11151B)),
+                  ColoredBox(color: Color(0xFF11151B)),
             ),
           // تظليل خفيف على الأطراف.
           const IgnorePointer(
@@ -239,27 +239,27 @@ class _ScanScreenState extends State<ScanScreen>
   Widget _cameraError(MobileScannerException error) {
     final denied = error.errorCode == MobileScannerErrorCode.permissionDenied;
     return ColoredBox(
-      color: const Color(0xFF11151B),
+      color: Color(0xFF11151B),
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.no_photography_outlined,
+            Icon(Icons.no_photography_outlined,
                 color: AppColors.mut, size: 36),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             Text(
               denied ? 'التطبيق يحتاج إذن الكاميرا' : 'ما قدرنا نشغّل الكاميرا',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 6),
+            SizedBox(height: 6),
             Text(
               denied
                   ? 'افتح إعدادات الجهاز واسمح لـ «رَمز» باستخدام الكاميرا، ثم ارجع هنا.'
                   : 'جرّب تسكّر التطبيق وتفتحه مرة ثانية.',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.mut),
+              style: TextStyle(fontSize: 13, color: AppColors.mut),
             ),
           ],
         ),
@@ -279,13 +279,13 @@ class _ScanScreenState extends State<ScanScreen>
               semanticLabel: on ? 'إطفاء الفلاش' : 'تشغيل الفلاش',
               selected: on,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
+                duration: Duration(milliseconds: 180),
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: on ? AppColors.lime : const Color(0xB80B0E12),
-                  border: Border.all(color: const Color(0x14FFFFFF)),
+                  color: on ? AppColors.lime : Color(0xB80B0E12),
+                  border: Border.all(color: Color(0x14FFFFFF)),
                 ),
                 child: Icon(
                   on ? Icons.flash_on_rounded : Icons.flash_off_rounded,
@@ -296,27 +296,27 @@ class _ScanScreenState extends State<ScanScreen>
             );
           },
         ),
-        const Spacer(),
+        Spacer(),
         Container(
-          padding: const EdgeInsets.all(4),
+          padding: EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: const Color(0xB80B0E12),
+            color: Color(0xB80B0E12),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: const Color(0x14FFFFFF)),
+            border: Border.all(color: Color(0x14FFFFFF)),
           ),
           child: Row(
             children: [
-              for (final z in const [(1, '١×'), (2, '٢×')])
+              for (final z in [(1, '١×'), (2, '٢×')])
                 Tap(
                   onTap: () => _setZoom(z.$1),
                   semanticLabel: 'تكبير ${z.$2}',
                   selected: _zoom == z.$1,
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    constraints: const BoxConstraints(minWidth: 46),
+                    duration: Duration(milliseconds: 180),
+                    constraints: BoxConstraints(minWidth: 46),
                     height: 36,
                     alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    padding: EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
                       color: _zoom == z.$1 ? AppColors.tx : Colors.transparent,
                       borderRadius: BorderRadius.circular(999),
@@ -345,7 +345,7 @@ class _ScanScreenState extends State<ScanScreen>
       height: size,
       child: Stack(
         children: [
-          const Positioned.fill(child: CustomPaint(painter: _CornersPainter())),
+          Positioned.fill(child: CustomPaint(painter: _CornersPainter())),
           AnimatedBuilder(
             animation: _line,
             builder: (context, _) {
@@ -379,30 +379,30 @@ class _ScanScreenState extends State<ScanScreen>
   Widget _statusPill() {
     final found = _found != null;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xCC0B0E12),
+        color: Color(0xCC0B0E12),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0x14FFFFFF)),
+        border: Border.all(color: Color(0x14FFFFFF)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           FadeTransition(
             opacity: found
-                ? const AlwaysStoppedAnimation(1)
+                ? AlwaysStoppedAnimation(1)
                 : Tween(begin: 1.0, end: .35).animate(_pulse),
             child: Container(
               width: 8,
               height: 8,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                   color: AppColors.lime, shape: BoxShape.circle),
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           Text(
             found ? 'تم العثور على رمز' : 'جارٍ البحث عن رمز…',
-            style: const TextStyle(fontSize: 13, color: AppColors.tx2),
+            style: TextStyle(fontSize: 13, color: AppColors.tx2),
           ),
         ],
       ),
@@ -414,10 +414,10 @@ class _ScanScreenState extends State<ScanScreen>
     return Semantics(
       liveRegion: true,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-        padding: const EdgeInsets.all(12),
+        margin: EdgeInsets.fromLTRB(20, 14, 20, 0),
+        padding: EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Color.alphaBlend(const Color(0x12C8F23C), AppColors.s1),
+          color: Color.alphaBlend(Color(0x12C8F23C), AppColors.s1),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: AppColors.limeLine),
         ),
@@ -432,14 +432,14 @@ class _ScanScreenState extends State<ScanScreen>
               ),
               child: Icon(item.type.icon, size: 20, color: AppColors.onLime),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'تم العثور على ${item.type == QrType.text ? 'نص' : item.type.label}',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: AppColors.lime),
@@ -450,24 +450,24 @@ class _ScanScreenState extends State<ScanScreen>
                     overflow: TextOverflow.ellipsis,
                     textDirection: isUrl ? TextDirection.ltr : null,
                     textAlign: TextAlign.right,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Tap(
               onTap: _openFound,
               semanticLabel: 'فتح',
               child: Container(
                 height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
                   color: AppColors.lime,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Text('فتح',
                         style: TextStyle(
@@ -509,7 +509,7 @@ class _CornersPainter extends CustomPainter {
       Path()
         ..moveTo(h, len)
         ..lineTo(h, r)
-        ..arcToPoint(const Offset(r, h), radius: const Radius.circular(r - h))
+        ..arcToPoint(Offset(r, h), radius: Radius.circular(r - h))
         ..lineTo(len, h),
       p,
     );
@@ -518,7 +518,7 @@ class _CornersPainter extends CustomPainter {
       Path()
         ..moveTo(W - len, h)
         ..lineTo(W - r, h)
-        ..arcToPoint(Offset(W - h, r), radius: const Radius.circular(r - h))
+        ..arcToPoint(Offset(W - h, r), radius: Radius.circular(r - h))
         ..lineTo(W - h, len),
       p,
     );
@@ -527,7 +527,7 @@ class _CornersPainter extends CustomPainter {
       Path()
         ..moveTo(W - h, H - len)
         ..lineTo(W - h, H - r)
-        ..arcToPoint(Offset(W - r, H - h), radius: const Radius.circular(r - h))
+        ..arcToPoint(Offset(W - r, H - h), radius: Radius.circular(r - h))
         ..lineTo(W - len, H - h),
       p,
     );
@@ -536,7 +536,7 @@ class _CornersPainter extends CustomPainter {
       Path()
         ..moveTo(len, H - h)
         ..lineTo(r, H - h)
-        ..arcToPoint(Offset(h, H - r), radius: const Radius.circular(r - h))
+        ..arcToPoint(Offset(h, H - r), radius: Radius.circular(r - h))
         ..lineTo(h, H - len),
       p,
     );

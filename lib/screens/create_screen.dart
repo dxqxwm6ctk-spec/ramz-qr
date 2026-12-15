@@ -206,7 +206,7 @@ class _CreateScreenState extends State<CreateScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+          padding: EdgeInsets.fromLTRB(20, 24, 20, 10),
           child: Row(
             children: [
               IconBtn(
@@ -216,11 +216,11 @@ class _CreateScreenState extends State<CreateScreen> {
                     ? () => Navigator.of(context).maybePop()
                     : widget.onBack,
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Expanded(
                 child: Text(
                   standalone ? 'تعديل الرمز' : 'إنشاء رمز جديد',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 20, fontWeight: FontWeight.w600, height: 1.35),
                 ),
               ),
@@ -229,17 +229,17 @@ class _CreateScreenState extends State<CreateScreen> {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            padding: EdgeInsets.fromLTRB(20, 8, 20, 20),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
               _preview(data, pal),
-              const SizedBox(height: 18),
-              const SectionLabel('نوع المحتوى'),
-              const SizedBox(height: 10),
+              SizedBox(height: 18),
+              SectionLabel('نوع المحتوى'),
+              SizedBox(height: 10),
               _typesGrid(),
-              const SizedBox(height: 18),
+              SizedBox(height: 18),
               SectionLabel(f.label),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               TextField(
                 key: ValueKey(_type),
                 controller: _main,
@@ -248,38 +248,38 @@ class _CreateScreenState extends State<CreateScreen> {
                 minLines: 1,
                 maxLines: _type == QrType.text ? 4 : 1,
                 autocorrect: _type == QrType.text,
-                style: const TextStyle(fontSize: 15.5),
+                style: TextStyle(fontSize: 15.5),
                 decoration: fieldDecoration(hint: f.hint, hintDir: f.dir),
               ),
               ..._extraFields(),
-              const SizedBox(height: 18),
-              const SectionLabel('اسم للرمز (اختياري)'),
-              const SizedBox(height: 10),
+              SizedBox(height: 18),
+              SectionLabel('اسم للرمز (اختياري)'),
+              SizedBox(height: 10),
               TextField(
                 controller: _title,
-                style: const TextStyle(fontSize: 15.5),
+                style: TextStyle(fontSize: 15.5),
                 decoration: fieldDecoration(hint: 'مثلًا: قائمة المقهى'),
               ),
               if (_error != null) ...[
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 Text(_error!,
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppColors.danger, fontSize: 13.5)),
               ],
-              const SizedBox(height: 18),
+              SizedBox(height: 18),
               SectionLabel('لون الرمز', bold: pal.name),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               _swatches(),
-              const SizedBox(height: 18),
-              const SectionLabel('شكل النقاط'),
-              const SizedBox(height: 10),
+              SizedBox(height: 18),
+              SectionLabel('شكل النقاط'),
+              SizedBox(height: 10),
               _shapes(),
             ],
           ),
         ),
         Container(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          decoration: const BoxDecoration(
+          padding: EdgeInsets.fromLTRB(20, 12, 20, 12),
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.bottomCenter,
               end: Alignment.topCenter,
@@ -302,7 +302,7 @@ class _CreateScreenState extends State<CreateScreen> {
 
   Widget _preview(String data, QrPalette pal) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.s1,
         borderRadius: BorderRadius.circular(26),
@@ -311,14 +311,14 @@ class _CreateScreenState extends State<CreateScreen> {
       child: Row(
         children: [
           AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
+            duration: Duration(milliseconds: 250),
             width: 120,
             height: 120,
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: pal.bg,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0x14FFFFFF)),
+              border: Border.all(color: Color(0x14FFFFFF)),
             ),
             child: QrView(
                 data: data,
@@ -326,7 +326,7 @@ class _CreateScreenState extends State<CreateScreen> {
                 shape: _shape,
                 semanticLabel: 'معاينة الرمز'),
           ),
-          const SizedBox(width: 16),
+          SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,25 +336,25 @@ class _CreateScreenState extends State<CreateScreen> {
                     Container(
                       width: 6,
                       height: 6,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                           color: AppColors.lime, shape: BoxShape.circle),
                     ),
-                    const SizedBox(width: 6),
-                    const Text('معاينة مباشرة',
+                    SizedBox(width: 6),
+                    Text('معاينة مباشرة',
                         style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w500,
                             color: AppColors.lime)),
                   ],
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: 6),
                 Text(_type.label,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                         height: 1.35)),
-                const SizedBox(height: 6),
-                const Text('كل تعديل يظهر هنا فورًا.',
+                SizedBox(height: 6),
+                Text('كل تعديل يظهر هنا فورًا.',
                     style: TextStyle(
                         fontSize: 13, color: AppColors.mut, height: 1.5)),
               ],
@@ -369,7 +369,7 @@ class _CreateScreenState extends State<CreateScreen> {
     return GridView.count(
       crossAxisCount: 3,
       shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+      physics: NeverScrollableScrollPhysics(),
       mainAxisSpacing: 8,
       crossAxisSpacing: 8,
       childAspectRatio: 2.3,
@@ -384,7 +384,7 @@ class _CreateScreenState extends State<CreateScreen> {
             semanticLabel: t.label,
             selected: t == _type,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
+              duration: Duration(milliseconds: 180),
               decoration: BoxDecoration(
                 color: t == _type ? AppColors.tx : AppColors.s1,
                 borderRadius: BorderRadius.circular(15),
@@ -397,7 +397,7 @@ class _CreateScreenState extends State<CreateScreen> {
                   Icon(t.icon,
                       size: 18,
                       color: t == _type ? AppColors.onLime : AppColors.tx2),
-                  const SizedBox(width: 7),
+                  SizedBox(width: 7),
                   Flexible(
                     child: Text(
                       t.label,
@@ -421,11 +421,11 @@ class _CreateScreenState extends State<CreateScreen> {
   List<Widget> _extraFields() {
     if (_type == QrType.wifi) {
       return [
-        const SizedBox(height: 18),
-        const SectionLabel('نوع الحماية'),
-        const SizedBox(height: 10),
+        SizedBox(height: 18),
+        SectionLabel('نوع الحماية'),
+        SizedBox(height: 10),
         _segmented<String>(
-          const [('WPA', 'WPA/WPA2'), ('WEP', 'WEP'), ('nopass', 'بدون')],
+          [('WPA', 'WPA/WPA2'), ('WEP', 'WEP'), ('nopass', 'بدون')],
           _security,
           (v) => setState(() {
             _security = v;
@@ -433,15 +433,15 @@ class _CreateScreenState extends State<CreateScreen> {
           }),
         ),
         if (_security != 'nopass') ...[
-          const SizedBox(height: 18),
-          const SectionLabel('كلمة السر'),
-          const SizedBox(height: 10),
+          SizedBox(height: 18),
+          SectionLabel('كلمة السر'),
+          SizedBox(height: 10),
           TextField(
             controller: _password,
             textDirection: TextDirection.ltr,
             autocorrect: false,
             enableSuggestions: false,
-            style: const TextStyle(fontSize: 15.5),
+            style: TextStyle(fontSize: 15.5),
             decoration:
                 fieldDecoration(hint: '••••••••', hintDir: TextDirection.ltr),
           ),
@@ -450,18 +450,18 @@ class _CreateScreenState extends State<CreateScreen> {
     }
     if (_type == QrType.contact) {
       return [
-        const SizedBox(height: 18),
-        const SectionLabel('الاسم'),
-        const SizedBox(height: 10),
+        SizedBox(height: 18),
+        SectionLabel('الاسم'),
+        SizedBox(height: 10),
         TextField(
           controller: _name,
           keyboardType: TextInputType.name,
-          style: const TextStyle(fontSize: 15.5),
+          style: TextStyle(fontSize: 15.5),
           decoration: fieldDecoration(hint: 'الاسم الكامل'),
         ),
       ];
     }
-    return const [];
+    return [];
   }
 
   Widget _swatches() {
@@ -475,10 +475,10 @@ class _CreateScreenState extends State<CreateScreen> {
             semanticLabel: p.name,
             selected: p.id == _color,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
+              duration: Duration(milliseconds: 180),
               width: 52,
               height: 52,
-              padding: const EdgeInsets.all(5),
+              padding: EdgeInsets.all(5),
               decoration: BoxDecoration(
                 color: AppColors.s1,
                 borderRadius: BorderRadius.circular(17),
@@ -530,7 +530,7 @@ class _CreateScreenState extends State<CreateScreen> {
     Widget Function(T value, bool on)? leading,
   }) {
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: AppColors.s1,
         borderRadius: BorderRadius.circular(18),
@@ -545,12 +545,12 @@ class _CreateScreenState extends State<CreateScreen> {
                 semanticLabel: o.$2,
                 selected: o.$1 == value,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                  duration: Duration(milliseconds: 180),
                   height: 44,
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  margin: EdgeInsets.symmetric(horizontal: 2),
                   decoration: BoxDecoration(
                     color: o.$1 == value
-                        ? const Color(0xFF2A313B)
+                        ? Color(0xFF2A313B)
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -559,7 +559,7 @@ class _CreateScreenState extends State<CreateScreen> {
                     children: [
                       if (leading != null) ...[
                         leading(o.$1, o.$1 == value),
-                        const SizedBox(width: 8)
+                        SizedBox(width: 8)
                       ],
                       Text(
                         o.$2,

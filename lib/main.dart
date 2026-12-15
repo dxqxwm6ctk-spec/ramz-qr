@@ -8,7 +8,7 @@ import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
     statusBarBrightness: Brightness.dark,
@@ -17,7 +17,7 @@ Future<void> main() async {
   ));
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await HistoryStore.instance.load();
-  runApp(const RamzApp());
+  runApp(RamzApp());
 }
 
 class RamzApp extends StatelessWidget {
@@ -29,14 +29,14 @@ class RamzApp extends StatelessWidget {
       title: 'رَمز',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar')],
-      localizationsDelegates: const [
+      locale: Locale('ar'),
+      supportedLocales: [Locale('ar')],
+      localizationsDelegates: [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: const HomeShell(),
+      home: HomeShell(),
     );
   }
 }

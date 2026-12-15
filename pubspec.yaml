@@ -1,7 +1,7 @@
 name: ramz_qr
 description: "رَمز: امسح وأنشئ رموز QR"
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+1
 
 environment:
   sdk: ^3.6.0
@@ -21,6 +21,11 @@ dependencies:
   printing: ^5.15.1
   pdf: ^3.11.3
   google_fonts: ^6.3.3
+  image_picker: ^1.2.4
+  quick_actions: ^1.1.1
+  home_widget: ^0.11.0
+  audioplayers: ^6.8.1
+  barcode: ^2.2.9
 
 dev_dependencies:
   flutter_test:
@@ -32,3 +37,14 @@ flutter:
   assets:
     # خط Readex Pro مضمّن داخل التطبيق (يشتغل بدون إنترنت).
     - assets/google_fonts/
+    - assets/sounds/
+  fonts:
+    # خطوط القوالب (رخصة OFL، التفاصيل في assets/fonts/FONTS-LICENSE.md).
+    - family: Marhey
+      fonts:
+        - asset: assets/fonts/Marhey-Regular.ttf
+        - asset: assets/fonts/Marhey-Bold.ttf
+          weight: 700
+    - family: Lalezar
+      fonts:
+        - asset: assets/fonts/Lalezar-Regular.ttf

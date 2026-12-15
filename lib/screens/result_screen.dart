@@ -74,7 +74,7 @@ class _ResultScreenState extends State<ResultScreen> {
         ClipboardData(text: QrContent.parse(item.data).copyText));
     _copyTimer?.cancel();
     setState(() => _copied = true);
-    _copyTimer = Timer(const Duration(milliseconds: 1800), () {
+    _copyTimer = Timer(Duration(milliseconds: 1800), () {
       if (mounted) setState(() => _copied = false);
     });
   }
@@ -177,7 +177,7 @@ class _ResultScreenState extends State<ResultScreen> {
       context: context,
       builder: (c) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          padding: EdgeInsets.fromLTRB(12, 0, 12, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -193,9 +193,9 @@ class _ResultScreenState extends State<ResultScreen> {
                 onTap: () => Navigator.pop(c, 'fav'),
               ),
               ListTile(
-                leading: const Icon(Icons.delete_outline_rounded,
+                leading: Icon(Icons.delete_outline_rounded,
                     color: AppColors.danger),
-                title: const Text('حذف من السجل',
+                title: Text('حذف من السجل',
                     style: TextStyle(color: AppColors.danger)),
                 onTap: () => Navigator.pop(c, 'delete'),
               ),
@@ -221,7 +221,7 @@ class _ResultScreenState extends State<ResultScreen> {
       listenable: HistoryStore.instance,
       builder: (context, _) {
         final item = HistoryStore.instance.byId(widget.itemId);
-        if (item == null) return const Scaffold();
+        if (item == null) return Scaffold();
         return _build(item);
       },
     );
@@ -239,7 +239,7 @@ class _ResultScreenState extends State<ResultScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+              padding: EdgeInsets.fromLTRB(20, 24, 20, 10),
               child: Row(
                 children: [
                   IconBtn(
@@ -247,11 +247,11 @@ class _ResultScreenState extends State<ResultScreen> {
                     label: 'رجوع',
                     onTap: () => Navigator.of(context).maybePop(),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       scanned ? 'الرمز الممسوح' : 'رمزك جاهز',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
                           height: 1.35),
@@ -267,20 +267,20 @@ class _ResultScreenState extends State<ResultScreen> {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.only(bottom: 16),
+                padding: EdgeInsets.only(bottom: 16),
                 children: [
                   if (widget.justSaved)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 2, 20, 14),
+                      padding: EdgeInsets.fromLTRB(20, 2, 20, 14),
                       child: Center(
                         child: Container(
                           height: 34,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          padding: EdgeInsets.symmetric(horizontal: 14),
                           decoration: BoxDecoration(
                             color: AppColors.limeSoft,
                             borderRadius: BorderRadius.circular(999),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(Icons.check_rounded,
@@ -297,23 +297,23 @@ class _ResultScreenState extends State<ResultScreen> {
                       ),
                     ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: EdgeInsets.symmetric(horizontal: 20),
                     child: _Ticket(item: item),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                    padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
                     child: Row(
                       children: [
                         _action(Icons.download_rounded, 'حفظ صورة',
                             () => _saveImage(item)),
-                        const SizedBox(width: 10),
+                        SizedBox(width: 10),
                         _action(
                           _copied ? Icons.check_rounded : Icons.copy_rounded,
                           _copied ? 'تم النسخ' : _copyLabel(item),
                           () => _copy(item),
                           color: _copied ? AppColors.lime : AppColors.tx,
                         ),
-                        const SizedBox(width: 10),
+                        SizedBox(width: 10),
                         _action(
                             Icons.print_outlined, 'طباعة', () => _print(item)),
                       ],
@@ -323,7 +323,7 @@ class _ResultScreenState extends State<ResultScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+              padding: EdgeInsets.fromLTRB(20, 12, 20, 22),
               child: Builder(
                 builder: (btnCtx) {
                   Rect? origin() {
@@ -344,7 +344,7 @@ class _ResultScreenState extends State<ResultScreen> {
                             onTap: () => _open(openUri),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        SizedBox(width: 10),
                         IconBtn(
                           icon: Icons.share_outlined,
                           label: 'مشاركة',
@@ -365,7 +365,7 @@ class _ResultScreenState extends State<ResultScreen> {
                         ),
                       ),
                       if (!scanned) ...[
-                        const SizedBox(width: 10),
+                        SizedBox(width: 10),
                         IconBtn(
                           icon: Icons.edit_outlined,
                           label: 'تعديل التصميم',
@@ -391,8 +391,8 @@ class _ResultScreenState extends State<ResultScreen> {
         onTap: _busy ? null : onTap,
         semanticLabel: label,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 82),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          constraints: BoxConstraints(minHeight: 82),
+          padding: EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           decoration: BoxDecoration(
             color: AppColors.s1,
             borderRadius: BorderRadius.circular(22),
@@ -410,7 +410,7 @@ class _ResultScreenState extends State<ResultScreen> {
                     borderRadius: BorderRadius.circular(12)),
                 child: Icon(icon, size: 18, color: color),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Text(
                 label,
                 maxLines: 1,
@@ -450,7 +450,7 @@ class _Ticket extends StatelessWidget {
           BoxShadow(
             color: AppColors.lime.withValues(alpha: .4),
             blurRadius: 50,
-            offset: const Offset(0, 24),
+            offset: Offset(0, 24),
             spreadRadius: -28,
           ),
         ],
@@ -458,24 +458,24 @@ class _Ticket extends StatelessWidget {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
+            padding: EdgeInsets.fromLTRB(22, 20, 22, 0),
             child: Row(
               children: [
-                const RamzLogo(size: 18, bg: ink, fg: AppColors.lime),
-                const SizedBox(width: 7),
-                const Text('رَمز',
+                RamzLogo(size: 18, bg: ink, fg: AppColors.lime),
+                SizedBox(width: 7),
+                Text('رَمز',
                     style: TextStyle(
                         fontSize: 14, fontWeight: FontWeight.w700, color: ink)),
-                const Spacer(),
+                Spacer(),
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: ink, width: 1.5),
                   ),
                   child: Text(item.type.label,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: ink)),
@@ -483,15 +483,15 @@ class _Ticket extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: 18),
           Container(
             width: 220,
             height: 220,
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: pal.bg,
               borderRadius: BorderRadius.circular(26),
-              boxShadow: const [
+              boxShadow: [
                 BoxShadow(
                     color: Color(0x99000000),
                     blurRadius: 24,
@@ -506,24 +506,24 @@ class _Ticket extends StatelessWidget {
               semanticLabel: 'رمز QR: ${item.display}',
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22),
+            padding: EdgeInsets.symmetric(horizontal: 22),
             child: Text(
               item.title,
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
                   height: 1.35,
                   color: ink),
             ),
           ),
-          const SizedBox(height: 2),
+          SizedBox(height: 2),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22),
+            padding: EdgeInsets.symmetric(horizontal: 22),
             child: Text(
               item.display,
               textAlign: TextAlign.center,
@@ -536,25 +536,25 @@ class _Ticket extends StatelessWidget {
                   color: ink.withValues(alpha: .75)),
             ),
           ),
-          const SizedBox(height: 18),
-          const _Perforation(),
+          SizedBox(height: 18),
+          _Perforation(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
+            padding: EdgeInsets.fromLTRB(22, 12, 22, 16),
             child: Row(
               children: [
-                const Icon(Icons.calendar_today_outlined, size: 14, color: ink),
-                const SizedBox(width: 6),
+                Icon(Icons.calendar_today_outlined, size: 14, color: ink),
+                SizedBox(width: 6),
                 Text(
                     '$verb ${when == 'اليوم' || when == 'أمس' ? when : 'في $when'}',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w500,
                         color: ink)),
-                const Spacer(),
-                const Icon(Icons.schedule_rounded, size: 14, color: ink),
-                const SizedBox(width: 6),
+                Spacer(),
+                Icon(Icons.schedule_rounded, size: 14, color: ink),
+                SizedBox(width: 6),
                 Text(timeLabel(item.createdAt),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w500,
                         color: ink)),
@@ -592,7 +592,7 @@ class _Perforation extends StatelessWidget {
               child: Container(
                 width: 24,
                 height: 24,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                     color: AppColors.bg, shape: BoxShape.circle),
               ),
             ),

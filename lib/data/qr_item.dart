@@ -2,22 +2,42 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
-import '../theme.dart';
+import '../l10n.dart';
+import 'qr_style.dart';
+
+export 'qr_style.dart';
 
 /// هل الرمز ممسوح أم من إنشاء المستخدم.
 enum QrKind { scan, create }
 
 /// أنواع المحتوى.
-enum QrType { url, text, wifi, contact, email, place }
+enum QrType {
+  url,
+  text,
+  wifi,
+  contact,
+  email,
+  place,
+  sms,
+  whatsapp,
+  event,
+  social,
+  product,
+}
 
 extension QrTypeInfo on QrType {
   String get label => switch (this) {
-        QrType.url => 'رابط',
-        QrType.text => 'نص',
-        QrType.wifi => 'واي فاي',
-        QrType.contact => 'جهة اتصال',
-        QrType.email => 'بريد',
-        QrType.place => 'موقع',
+        QrType.url => tr('رابط', 'Link'),
+        QrType.text => tr('نص', 'Text'),
+        QrType.wifi => tr('واي فاي', 'Wi-Fi'),
+        QrType.contact => tr('جهة اتصال', 'Contact'),
+        QrType.email => tr('بريد', 'Email'),
+        QrType.place => tr('موقع', 'Location'),
+        QrType.sms => tr('رسالة SMS', 'SMS'),
+        QrType.whatsapp => tr('واتساب', 'WhatsApp'),
+        QrType.event => tr('حدث', 'Event'),
+        QrType.social => tr('سوشال ميديا', 'Social'),
+        QrType.product => tr('باركود', 'Barcode'),
       };
 
   IconData get icon => switch (this) {
@@ -27,16 +47,26 @@ extension QrTypeInfo on QrType {
         QrType.contact => Icons.person_outline_rounded,
         QrType.email => Icons.mail_outline_rounded,
         QrType.place => Icons.place_outlined,
+        QrType.sms => Icons.sms_outlined,
+        QrType.whatsapp => Icons.chat_outlined,
+        QrType.event => Icons.event_outlined,
+        QrType.social => Icons.alternate_email_rounded,
+        QrType.product => Icons.barcode_reader,
       };
 
   /// ألوان أيقونة العنصر في السجل.
   Color get tileBg => switch (this) {
-        QrType.url => AppColors.lime,
+        QrType.url => const Color(0xFFC8F23C),
         QrType.text => const Color(0xFFE6E9E2),
         QrType.wifi => const Color(0xFFBFE3FF),
         QrType.contact => const Color(0xFFD9D0FF),
         QrType.email => const Color(0xFFFFE6A3),
         QrType.place => const Color(0xFFFFC9B8),
+        QrType.sms => const Color(0xFFC9F0E1),
+        QrType.whatsapp => const Color(0xFFB9F5C8),
+        QrType.event => const Color(0xFFFFD6E8),
+        QrType.social => const Color(0xFFFFDCC2),
+        QrType.product => const Color(0xFFDCE3EA),
       };
 
   Color get tileFg => switch (this) {
@@ -46,39 +76,44 @@ extension QrTypeInfo on QrType {
         QrType.contact => const Color(0xFF2B1B6B),
         QrType.email => const Color(0xFF4A3500),
         QrType.place => const Color(0xFF5A1A10),
+        QrType.sms => const Color(0xFF0E4D3A),
+        QrType.whatsapp => const Color(0xFF0B4A1E),
+        QrType.event => const Color(0xFF6B0F3A),
+        QrType.social => const Color(0xFF5E2A00),
+        QrType.product => const Color(0xFF1F2A36),
       };
 }
 
-/// ألوان الرمز المتاحة.
-class QrPalette {
-  final String id;
-  final String name;
-  final Color fg;
-  final Color bg;
-  const QrPalette(this.id, this.name, this.fg, this.bg);
+/// صيغ الباركود اللي بنفهمها (أسماء BarcodeFormat من mobile_scanner).
+const linearFormats = {
+  'ean13',
+  'ean8',
+  'upcA',
+  'upcE',
+  'code128',
+  'code39',
+  'code93',
+  'codabar',
+  'itf14',
+  'itf2of5',
+};
 
-  static const all = [
-    QrPalette('lime', 'ليموني على أسود', Color(0xFFC8F23C), Color(0xFF0D1014)),
-    QrPalette('ink', 'أسود على أبيض', Color(0xFF0D1014), Color(0xFFF2F4F0)),
-    QrPalette('violet', 'بنفسجي', Color(0xFF2B1B6B), Color(0xFFD9D0FF)),
-    QrPalette('coral', 'مرجاني', Color(0xFF5A1A10), Color(0xFFFFC9B8)),
-    QrPalette('sky', 'سماوي', Color(0xFF0B2E4A), Color(0xFFBFE3FF)),
-  ];
-
-  static QrPalette byId(String id) =>
-      all.firstWhere((p) => p.id == id, orElse: () => all.first);
-}
-
-/// شكل نقاط الرمز.
-enum QrShape { square, round, dot }
-
-extension QrShapeInfo on QrShape {
-  String get label => switch (this) {
-        QrShape.square => 'مربّع',
-        QrShape.round => 'ناعم',
-        QrShape.dot => 'نقاط',
-      };
-}
+String formatLabel(String f) => switch (f) {
+      'qrCode' => 'QR',
+      'ean13' => 'EAN-13',
+      'ean8' => 'EAN-8',
+      'upcA' => 'UPC-A',
+      'upcE' => 'UPC-E',
+      'code128' => 'Code 128',
+      'code39' => 'Code 39',
+      'code93' => 'Code 93',
+      'codabar' => 'Codabar',
+      'itf14' || 'itf2of5' => 'ITF',
+      'dataMatrix' => 'Data Matrix',
+      'pdf417' => 'PDF417',
+      'aztec' => 'Aztec',
+      _ => f,
+    };
 
 /// عنصر واحد في السجل.
 class QrItem {
@@ -94,11 +129,19 @@ class QrItem {
   final String display;
   final DateTime createdAt;
   final bool favorite;
-  final String colorId;
-  final QrShape shape;
+  final QrStyle style;
 
   /// الحقول التي أدخلها المستخدم (للتعديل لاحقًا).
   final Map<String, String> fields;
+
+  /// ملاحظة المستخدم.
+  final String note;
+
+  /// المجلد ('' بدون مجلد).
+  final String folderId;
+
+  /// صيغة الرمز الممسوح (qrCode، ean13…).
+  final String format;
 
   const QrItem({
     required this.id,
@@ -109,14 +152,27 @@ class QrItem {
     required this.display,
     required this.createdAt,
     this.favorite = false,
-    this.colorId = 'lime',
-    this.shape = QrShape.round,
+    this.style = const QrStyle(),
     this.fields = const {},
+    this.note = '',
+    this.folderId = '',
+    this.format = 'qrCode',
   });
 
-  QrPalette get palette => QrPalette.byId(colorId);
+  /// باركود خطي (منتجات) مش QR.
+  bool get isLinear => linearFormats.contains(format);
 
-  QrItem copyWith({bool? favorite, String? title}) => QrItem(
+  /// رمز ثنائي الأبعاد غير QR (Data Matrix…): نعرضه كـ QR بنفس المحتوى.
+  bool get isQr => !isLinear;
+
+  QrItem copyWith({
+    bool? favorite,
+    String? title,
+    String? note,
+    String? folderId,
+    QrStyle? style,
+  }) =>
+      QrItem(
         id: id,
         kind: kind,
         type: type,
@@ -125,9 +181,11 @@ class QrItem {
         display: display,
         createdAt: createdAt,
         favorite: favorite ?? this.favorite,
-        colorId: colorId,
-        shape: shape,
+        style: style ?? this.style,
         fields: fields,
+        note: note ?? this.note,
+        folderId: folderId ?? this.folderId,
+        format: format,
       );
 
   Map<String, dynamic> toJson() => {
@@ -139,28 +197,50 @@ class QrItem {
         'display': display,
         'createdAt': createdAt.toIso8601String(),
         'favorite': favorite,
-        'colorId': colorId,
-        'shape': shape.name,
+        'style': style.toJson(),
         'fields': fields,
+        if (note.isNotEmpty) 'note': note,
+        if (folderId.isNotEmpty) 'folder': folderId,
+        if (format != 'qrCode') 'format': format,
       };
 
-  factory QrItem.fromJson(Map<String, dynamic> j) => QrItem(
-        id: j['id'] as String,
-        kind: QrKind.values.byName(j['kind'] as String),
-        type: QrType.values.byName(j['type'] as String),
-        title: j['title'] as String? ?? '',
-        data: j['data'] as String? ?? '',
-        display: j['display'] as String? ?? '',
-        createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ??
-            DateTime.now(),
-        favorite: j['favorite'] as bool? ?? false,
-        colorId: j['colorId'] as String? ?? 'lime',
+  factory QrItem.fromJson(Map<String, dynamic> j) {
+    QrStyle style;
+    if (j['style'] is Map) {
+      style = QrStyle.fromJson(Map<String, dynamic>.from(j['style'] as Map));
+    } else {
+      // سجل من نسخة ١٫٠: لون جاهز + شكل.
+      final pal = QrPalette.byId(j['colorId'] as String? ?? 'lime');
+      style = QrStyle(
+        fg: pal.fg,
+        bg: pal.bg,
         shape: QrShape.values.asNameMap()[j['shape']] ?? QrShape.round,
-        fields: (j['fields'] as Map?)?.map(
-              (k, v) => MapEntry(k.toString(), v.toString()),
-            ) ??
-            const {},
+        eyeShape: switch (j['shape']) {
+          'square' => EyeShape.square,
+          _ => EyeShape.rounded,
+        },
       );
+    }
+    return QrItem(
+      id: j['id'] as String,
+      kind: QrKind.values.byName(j['kind'] as String),
+      type: QrType.values.asNameMap()[j['type']] ?? QrType.text,
+      title: j['title'] as String? ?? '',
+      data: j['data'] as String? ?? '',
+      display: j['display'] as String? ?? '',
+      createdAt:
+          DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime.now(),
+      favorite: j['favorite'] as bool? ?? false,
+      style: style,
+      fields: (j['fields'] as Map?)?.map(
+            (k, v) => MapEntry(k.toString(), v.toString()),
+          ) ??
+          const {},
+      note: j['note'] as String? ?? '',
+      folderId: j['folder'] as String? ?? '',
+      format: j['format'] as String? ?? 'qrCode',
+    );
+  }
 
   static String encodeList(List<QrItem> items) =>
       jsonEncode(items.map((e) => e.toJson()).toList());
@@ -172,4 +252,33 @@ class QrItem {
         .map((m) => QrItem.fromJson(Map<String, dynamic>.from(m)))
         .toList();
   }
+}
+
+/// مجلد لتنظيم الرموز.
+class QrFolder {
+  final String id;
+  final String name;
+  final int color;
+  const QrFolder({required this.id, required this.name, required this.color});
+
+  QrFolder copyWith({String? name, int? color}) =>
+      QrFolder(id: id, name: name ?? this.name, color: color ?? this.color);
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'color': color};
+
+  factory QrFolder.fromJson(Map<String, dynamic> j) => QrFolder(
+        id: j['id'] as String,
+        name: j['name'] as String? ?? '',
+        color: j['color'] as int? ?? 0xFFC8F23C,
+      );
+
+  static const colors = [
+    0xFFC8F23C,
+    0xFFBFE3FF,
+    0xFFD9D0FF,
+    0xFFFFC9B8,
+    0xFFFFE6A3,
+    0xFFB9F5C8,
+    0xFFFFD6E8,
+  ];
 }

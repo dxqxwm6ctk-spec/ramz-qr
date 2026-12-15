@@ -67,16 +67,16 @@ class _TabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     // يختفي شريط التبويب عند فتح لوحة المفاتيح.
     if (MediaQuery.viewInsetsOf(context).bottom > 0) {
-      return const SizedBox.shrink();
+      return SizedBox.shrink();
     }
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 10, 16, 18),
-      padding: const EdgeInsets.all(6),
+      margin: EdgeInsets.fromLTRB(16, 10, 16, 18),
+      padding: EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: AppColors.s1,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: AppColors.line),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
               color: Color(0xCC000000),
               blurRadius: 30,
@@ -87,14 +87,14 @@ class _TabBar extends StatelessWidget {
       child: Row(
         children: [
           for (var i = 0; i < _tabs.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
+            if (i > 0) SizedBox(width: 6),
             Expanded(
               child: Tap(
                 onTap: () => onPick(i),
                 semanticLabel: _tabs[i].$2,
                 selected: i == index,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                  duration: Duration(milliseconds: 180),
                   height: 56,
                   decoration: BoxDecoration(
                     color: i == index ? AppColors.limeSoft : Colors.transparent,
@@ -108,7 +108,7 @@ class _TabBar extends StatelessWidget {
                         size: 22,
                         color: i == index ? AppColors.lime : AppColors.mut,
                       ),
-                      const SizedBox(height: 3),
+                      SizedBox(height: 3),
                       Text(
                         _tabs[i].$2,
                         style: TextStyle(
