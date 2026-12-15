@@ -129,12 +129,17 @@ jobs:
         run: |
           set -euo pipefail
           APP=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
-          find "$APP/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -print0 2>/dev/null \
-            | xargs -0 -I{} codesign --force --sign - --timestamp=none "{}"
+          if [ -d "$APP/Frameworks" ]; then
+            find "$APP/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -print0 \
+              | xargs -0 -I{} codesign --force --sign - --timestamp=none "{}"
+          fi
+          ls -la "$APP/PlugIns" || true
           for EXT in "$APP"/PlugIns/*.appex; do
             [ -e "$EXT" ] || continue
-            find "$EXT/Frameworks" -maxdepth 1 -name '*.framework' -print0 2>/dev/null \
-              | xargs -0 -I{} codesign --force --sign - --timestamp=none "{}"
+            if [ -d "$EXT/Frameworks" ]; then
+              find "$EXT/Frameworks" -maxdepth 1 -name '*.framework' -print0 \
+                | xargs -0 -I{} codesign --force --sign - --timestamp=none "{}"
+            fi
             codesign --force --sign - --timestamp=none "$EXT"
           done
           codesign --force --sign - --timestamp=none \
