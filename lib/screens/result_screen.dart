@@ -21,6 +21,7 @@ import '../widgets/common.dart';
 import '../widgets/folder_sheet.dart';
 import '../widgets/link_guard.dart';
 import '../widgets/qr_view.dart';
+import '../widgets/special_cards.dart';
 import 'create_screen.dart';
 import 'poster_studio_screen.dart';
 
@@ -219,6 +220,9 @@ class _ResultScreenState extends State<ResultScreen> {
         QrType.event => tr('نسخ التفاصيل', 'Copy details'),
         QrType.social => tr('نسخ الرابط', 'Copy link'),
         QrType.product => tr('نسخ الرقم', 'Copy number'),
+        QrType.payment => tr('نسخ الكود', 'Copy code'),
+        QrType.invoice => tr('نسخ التفاصيل', 'Copy details'),
+        QrType.secret => tr('نسخ الكود المشفّر', 'Copy encrypted code'),
       };
 
   String _copyText(QrItem item, ParsedQr p) {
@@ -305,6 +309,11 @@ class _ResultScreenState extends State<ResultScreen> {
             Icons.key_rounded, (_) => _copy('wifiPass', p.copyText),
             key: 'wifiPass');
       case QrType.text:
+        return null;
+      // الدفع: رَمز ما بيفتح تطبيقات بنوك ولا بيدفع.
+      case QrType.payment:
+      case QrType.invoice:
+      case QrType.secret:
         return null;
     }
   }
@@ -663,6 +672,21 @@ class _ResultScreenState extends State<ResultScreen> {
                     Padding(
                       padding: EdgeInsets.fromLTRB(20, 14, 20, 0),
                       child: LinkReportCard(report: report),
+                    ),
+                  if (parsed.payment != null)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(20, 14, 20, 0),
+                      child: PaymentCard(payment: parsed.payment!),
+                    ),
+                  if (parsed.invoice != null)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(20, 14, 20, 0),
+                      child: InvoiceCard(invoice: parsed.invoice!),
+                    ),
+                  if (parsed.type == QrType.secret)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(20, 14, 20, 0),
+                      child: SecretUnlockCard(data: item.data),
                     ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(20, 14, 20, 0),

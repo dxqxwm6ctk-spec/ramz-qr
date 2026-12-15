@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'data/history_store.dart';
 import 'data/settings.dart';
 import 'native/launch_actions.dart';
+import 'native/shared_image.dart';
 import 'screens/home_shell.dart';
 import 'screens/nav.dart';
 import 'theme.dart';
@@ -22,6 +23,8 @@ Future<void> main() async {
     rootNavigatorKey.currentState?.popUntil((r) => r.isFirst);
     homeTab.value = Tabs.scan;
   });
+  // صورة أو لقطة شاشة مشاركة من تطبيق ثاني (أندرويد): نقرأ الرمز اللي فيها.
+  await SharedImage.init(rootNavigatorKey);
 }
 
 void _applySystemUi() {
@@ -31,7 +34,8 @@ void _applySystemUi() {
     statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
     statusBarBrightness: dark ? Brightness.dark : Brightness.light,
     systemNavigationBarColor: AppColors.bg,
-    systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+    systemNavigationBarIconBrightness:
+        dark ? Brightness.light : Brightness.dark,
   ));
 }
 

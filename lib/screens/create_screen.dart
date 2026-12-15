@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../data/history_store.dart';
 import '../data/qr_content.dart';
 import '../data/qr_item.dart';
+import '../data/secret_message.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../widgets/color_picker.dart';
@@ -59,12 +60,19 @@ _TypeField _fieldFor(QrType t) => switch (t) {
           TextDirection.ltr),
       QrType.product => _TypeField(tr('الرقم', 'Number'), '6291041500213',
           TextInputType.number, TextDirection.ltr),
+      QrType.secret => _TypeField(tr('الرسالة السرية', 'Secret message'),
+          tr('اكتب رسالتك، ما حدا بيقرأها بدون كلمة السر',
+              'Type your message; nobody reads it without the password'),
+          TextInputType.multiline, null),
+      // الدفع والفاتورة للمسح بس، ما بيظهروا بشاشة الإنشاء.
+      QrType.payment || QrType.invoice => _TypeField(
+          tr('النص', 'Text'), '', TextInputType.text, null),
     };
 
 /// الأنواع اللي بنقدر ننشئها (الباركود الخطي للمسح فقط).
 final _types = [
   for (final t in QrType.values)
-    if (t != QrType.product) t
+    if (t.canCreate) t
 ];
 
 /// تبويبات قسم التصميم.
@@ -200,6 +208,10 @@ class _CreateScreenState extends State<CreateScreen> {
   final _message = TextEditingController();
   final _location = TextEditingController();
   final _caption = TextEditingController();
+  final _confirm = TextEditingController();
+
+  /// شغّالين على تشفير الرسالة السرية.
+  bool _busy = false;
 
   bool get _standalone => widget.onBack == null;
   bool get _editing => widget.initial != null;
@@ -228,7 +240,7 @@ class _CreateScreenState extends State<CreateScreen> {
       _type = widget.startType!;
     }
     _caption.text = _style.caption;
-    for (final c in [_main, _password, _name, _message, _location]) {
+    for (final c in [_main, _password, _name, _message, _location, _confirm]) {
       c.addListener(_changed);
     }
     _caption.addListener(_captionChanged);
@@ -278,7 +290,8 @@ class _CreateScreenState extends State<CreateScreen> {
       _name,
       _message,
       _location,
-      _caption
+      _caption,
+      _confirm
     ]) {
       c.dispose();
     }
@@ -287,7 +300,13 @@ class _CreateScreenState extends State<CreateScreen> {
 
   void _setType(QrType t) {
     setState(() {
-      if (_type != t) _main.clear();
+      if (_type != t) {
+        _main.clear();
+        if (_type == QrType.secret || t == QrType.secret) {
+          _password.clear();
+          _confirm.clear();
+        }
+      }
       _type = t;
       _error = null;
     });
@@ -315,8 +334,9 @@ class _CreateScreenState extends State<CreateScreen> {
     }
   }
 
+  /// الحقول اللي بتنحفظ بالسجل. الرسالة السرية ما بنحفظ نصها ولا كلمة سرها.
   Map<String, String> get _values => {
-        'main': _main.text,
+        if (_type != QrType.secret) 'main': _main.text,
         if (_type == QrType.wifi) 'password': _password.text,
         if (_type == QrType.wifi) 'security': _security,
         if (_type == QrType.contact) 'name': _name.text,
@@ -372,6 +392,18 @@ class _CreateScreenState extends State<CreateScreen> {
           return tr('وقت النهاية لازم يكون بعد البداية',
               'The end has to be after the start');
         }
+      case QrType.secret:
+        if (v.length > SecretMessage.maxChars) {
+          return tr('الرسالة طويلة، خليها أقل من ${SecretMessage.maxChars} حرف',
+              'Keep the message under ${SecretMessage.maxChars} characters');
+        }
+        if (_password.text.length < 4) {
+          return tr('كلمة السر لازم تكون ٤ أحرف أو أكثر',
+              'The password needs at least 4 characters');
+        }
+        if (_password.text != _confirm.text) {
+          return tr('كلمتين السر مش متطابقات', "The passwords don't match");
+        }
       case QrType.social:
         if (v.contains('://')) {
           final u = Uri.tryParse(v);
@@ -389,9 +421,22 @@ class _CreateScreenState extends State<CreateScreen> {
   }
 
   Future<void> _create() async {
+    if (_busy) return;
     FocusScope.of(context).unfocus();
     final err = _validate();
-    final data = QrContent.build(_type, _values);
+    String? data;
+    if (_type == QrType.secret && err == null) {
+      setState(() => _busy = true);
+      try {
+        data = await SecretMessage.encrypt(_main.text.trim(), _password.text);
+      } catch (_) {
+        data = null;
+      }
+      if (!mounted) return;
+      setState(() => _busy = false);
+    } else {
+      data = QrContent.build(_type, _values);
+    }
     if (err != null || data == null) {
       setState(() =>
           _error = err ?? tr('اكتب المحتوى أول', 'Enter the content first'));
@@ -456,7 +501,15 @@ class _CreateScreenState extends State<CreateScreen> {
       _editingId = item.id;
     } else {
       _editingId = null;
-      for (final c in [_main, _title, _password, _name, _message, _location]) {
+      for (final c in [
+        _main,
+        _title,
+        _password,
+        _name,
+        _message,
+        _location,
+        _confirm
+      ]) {
         c.clear();
       }
       setState(() {
@@ -471,7 +524,9 @@ class _CreateScreenState extends State<CreateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final data = QrContent.build(_type, _values) ?? QrContent.sample(_type);
+    final data = _type == QrType.secret
+        ? SecretMessage.placeholder(_main.text.trim())
+        : QrContent.build(_type, _values) ?? QrContent.sample(_type);
     final bottomPad =
         _standalone ? 20.0 : MediaQuery.paddingOf(context).bottom + 96;
     final createLabel = _editing
@@ -527,7 +582,9 @@ class _CreateScreenState extends State<CreateScreen> {
                     if (!_standalone) ...[
                       SizedBox(height: 24),
                       PrimaryButton(
-                        label: createLabel,
+                        label: _busy
+                            ? tr('عم بشفّر…', 'Encrypting…')
+                            : createLabel,
                         icon: forwardIcon,
                         onTap: _create,
                       ),
@@ -554,7 +611,7 @@ class _CreateScreenState extends State<CreateScreen> {
               ),
             ),
             child: PrimaryButton(
-              label: createLabel,
+              label: _busy ? tr('عم بشفّر…', 'Encrypting…') : createLabel,
               icon: forwardIcon,
               onTap: _create,
             ),
@@ -731,19 +788,24 @@ class _CreateScreenState extends State<CreateScreen> {
 
   // ---------------- نوع المحتوى ----------------
 
+  /// الأنواع بصفّين بيتمرّروا بالعرض، وبيبيّن جزء من العمود اللي بعده
+  /// عشان يعرف إنه في أنواع كمان.
   Widget _typesGrid() {
-    return GridView.builder(
-      shrinkWrap: true,
-      padding: EdgeInsets.zero,
-      physics: NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 5,
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        mainAxisExtent: 84,
+    return SizedBox(
+      height: 84 * 2 + 8,
+      child: GridView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.zero,
+        clipBehavior: Clip.none,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          mainAxisExtent: 64,
+        ),
+        itemCount: _types.length,
+        itemBuilder: (_, i) => _typeTile(_types[i]),
       ),
-      itemCount: _types.length,
-      itemBuilder: (_, i) => _typeTile(_types[i]),
     );
   }
 
@@ -848,7 +910,7 @@ class _CreateScreenState extends State<CreateScreen> {
         hint: f.hint,
         keyboard: f.keyboard,
         dir: f.dir,
-        maxLines: _type == QrType.text ? 5 : 1,
+        maxLines: _type == QrType.text || _type == QrType.secret ? 5 : 1,
       ),
       ..._extraFields(),
     ];
@@ -856,6 +918,39 @@ class _CreateScreenState extends State<CreateScreen> {
 
   List<Widget> _extraFields() {
     switch (_type) {
+      case QrType.secret:
+        return [
+          ..._labeled(
+            tr('كلمة السر', 'Password'),
+            _field(_password,
+                hint: '••••••••', dir: TextDirection.ltr, secret: true),
+          ),
+          ..._labeled(
+            tr('أكّد كلمة السر', 'Confirm password'),
+            _field(_confirm,
+                hint: '••••••••', dir: TextDirection.ltr, secret: true),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline_rounded,
+                    size: 16, color: AppColors.mut),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    tr(
+                        'الرسالة بتتشفّر على جوالك، وبتنفتح بس من رَمز بكلمة السر. إذا نسيت كلمة السر ما في طريقة ترجعها.',
+                        'The message is encrypted on your phone and opens only in Ramz with the password. If the password is lost, the message is gone.'),
+                    style: TextStyle(
+                        fontSize: 12, height: 1.5, color: AppColors.mut),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ];
       case QrType.wifi:
         return [
           ..._labeled(

@@ -1,5 +1,8 @@
 import '../l10n.dart';
+import 'emv_qr.dart';
+import 'invoice_qr.dart';
 import 'qr_item.dart';
+import 'secret_message.dart';
 
 /// نتيجة تحليل نص الرمز.
 class ParsedQr {
@@ -13,12 +16,20 @@ class ParsedQr {
   /// نص مفيد للنسخ (الرابط، كلمة سر الواي فاي، الرقم…).
   final String copyText;
 
+  /// تفاصيل رمز الدفع (لما النوع payment).
+  final EmvPayment? payment;
+
+  /// تفاصيل الفاتورة (لما النوع invoice).
+  final InvoiceQr? invoice;
+
   const ParsedQr({
     required this.type,
     required this.title,
     required this.display,
     required this.copyText,
     this.openUri,
+    this.payment,
+    this.invoice,
   });
 }
 
@@ -66,6 +77,9 @@ class SocialNet {
 /// تحويل الحقول التي يكتبها المستخدم إلى نص الرمز.
 class QrContent {
   /// يرجّع نص الرمز، أو null إذا كان الحقل الرئيسي فاضي.
+  ///
+  /// الرسالة السرية بتنشفّر بشكل غير متزامن (SecretMessage.encrypt)، فهون
+  /// بترجع null، وكمان الدفع والفاتورة لأنهم للمسح بس.
   static String? build(QrType type, Map<String, String> f) {
     String v(String k) => (f[k] ?? '').trim();
     final main = v('main');
@@ -76,6 +90,10 @@ class QrContent {
       case QrType.text:
       case QrType.product:
         return main;
+      case QrType.secret:
+      case QrType.payment:
+      case QrType.invoice:
+        return null;
       case QrType.wifi:
         final sec = v('security').isEmpty ? 'WPA' : v('security');
         final pass = v('password');
@@ -163,6 +181,22 @@ class QrContent {
         QrType.social => 'https://instagram.com/ramz',
         QrType.event => 'BEGIN:VEVENT\nSUMMARY:Ramz\nEND:VEVENT',
         QrType.product => '6291041500213',
+        QrType.secret => SecretMessage.placeholder(''),
+        QrType.payment => buildEmvPayload(const [
+            ('00', '01'),
+            ('01', '11'),
+            ('52', '5812'),
+            ('53', '400'),
+            ('58', 'JO'),
+            ('59', 'RAMZ CAFE'),
+            ('60', 'AMMAN'),
+          ]),
+        QrType.invoice => buildZatcaQr(
+            seller: 'Ramz',
+            taxNumber: '300000000000003',
+            timestamp: '2026-01-01T12:00:00Z',
+            total: '115.00',
+            tax: '15.00'),
       };
 
   static String _esc(String s) =>
@@ -188,6 +222,32 @@ class QrContent {
             ? Uri.https('www.google.com', '/search', {'q': s})
             : null,
       );
+    }
+
+    // رسالة سرية من رَمز.
+    if (s.startsWith(SecretMessage.prefix) && SecretMessage.looksLike(s)) {
+      return ParsedQr(
+        type: QrType.secret,
+        title: tr('رسالة سرية', 'Secret message'),
+        display: tr('مقفلة بكلمة سر', 'Locked with a password'),
+        copyText: s,
+      );
+    }
+
+    // رمز دفع EMVCo (Jo-QR / CliQ…): بنعرضه بس.
+    if (s.startsWith('000201')) {
+      final pay = EmvPayment.parse(s);
+      if (pay != null) {
+        final name = pay.displayName;
+        return ParsedQr(
+          type: QrType.payment,
+          title: name.isEmpty ? tr('رمز دفع', 'Payment code') : name,
+          display: pay.amountLabel ??
+              tr('المبلغ بتدخله أنت', 'You enter the amount'),
+          copyText: s,
+          payment: pay,
+        );
+      }
     }
 
     if (lower.startsWith('wifi:')) {
@@ -363,6 +423,21 @@ class QrContent {
         display: short,
         copyText: s,
         openUri: uri,
+      );
+    }
+
+    // فاتورة إلكترونية (قراءة تجريبية).
+    final inv = InvoiceQr.parse(s);
+    if (inv != null) {
+      return ParsedQr(
+        type: QrType.invoice,
+        title: inv.title,
+        display: [
+          tr('فاتورة إلكترونية', 'E-invoice'),
+          if (inv.total != null) inv.total!,
+        ].join(' · '),
+        copyText: inv.summary(),
+        invoice: inv,
       );
     }
 

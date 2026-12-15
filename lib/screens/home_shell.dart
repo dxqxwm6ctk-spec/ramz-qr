@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 
 import '../data/settings.dart';
 import '../l10n.dart';
+import '../native/app_lock.dart';
 import '../theme.dart';
+import '../widgets/history_lock.dart';
 import 'create_screen.dart';
 import 'history_screen.dart';
 import 'nav.dart';
@@ -21,19 +23,30 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int get _tab => homeTab.value;
 
   @override
   void initState() {
     super.initState();
     homeTab.addListener(_onTab);
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
     homeTab.removeListener(_onTab);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // قفل السجل: لما التطبيق يروح للخلفية بيرجع يتقفل.
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      AppLock.instance.lock();
+    }
   }
 
   void _onTab() {
@@ -54,7 +67,7 @@ class _HomeShellState extends State<HomeShell> {
       ScanScreen(active: _tab == Tabs.scan),
       CreateScreen(onBack: () => _go(Tabs.scan)),
       ToolsScreen(),
-      HistoryScreen(onCreate: () => _go(Tabs.create)),
+      HistoryLockGate(child: HistoryScreen(onCreate: () => _go(Tabs.create))),
     ];
     return PopScope(
       canPop: _tab == Tabs.scan,
@@ -120,11 +133,17 @@ class GlassTabBar extends StatefulWidget {
   const GlassTabBar({super.key, required this.index, required this.onPick});
 
   static List<(IconData, IconData, String)> get tabs => [
-        (Icons.qr_code_scanner_rounded, Icons.qr_code_scanner_rounded,
-            tr('مسح', 'Scan')),
+        (
+          Icons.qr_code_scanner_rounded,
+          Icons.qr_code_scanner_rounded,
+          tr('مسح', 'Scan')
+        ),
         (Icons.add_box_outlined, Icons.add_box_rounded, tr('إنشاء', 'Create')),
-        (Icons.auto_awesome_outlined, Icons.auto_awesome_rounded,
-            tr('الأدوات', 'Tools')),
+        (
+          Icons.auto_awesome_outlined,
+          Icons.auto_awesome_rounded,
+          tr('الأدوات', 'Tools')
+        ),
         (Icons.history_rounded, Icons.history_rounded, tr('السجل', 'History')),
       ];
 
@@ -154,8 +173,7 @@ class _GlassTabBarState extends State<GlassTabBar> {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-          18, 8, 18, bottom > 0 ? bottom - 4 : 14),
+      padding: EdgeInsets.fromLTRB(18, 8, 18, bottom > 0 ? bottom - 4 : 14),
       child: Container(
         height: 70,
         decoration: BoxDecoration(
@@ -196,13 +214,12 @@ class _GlassTabBarState extends State<GlassTabBar> {
                 final x = rtl ? (n - 1 - pos) * w : pos * w;
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onHorizontalDragStart: (d) => setState(() => _drag =
-                      _indexAt(d.localPosition.dx - pad, c.maxWidth - pad * 2,
-                              rtl)
-                          .toDouble()),
+                  onHorizontalDragStart: (d) => setState(() => _drag = _indexAt(
+                          d.localPosition.dx - pad, c.maxWidth - pad * 2, rtl)
+                      .toDouble()),
                   onHorizontalDragUpdate: (d) {
-                    final raw =
-                        ((d.localPosition.dx - pad) / w - 0.5).clamp(0.0, n - 1.0);
+                    final raw = ((d.localPosition.dx - pad) / w - 0.5)
+                        .clamp(0.0, n - 1.0);
                     setState(() => _drag = rtl ? n - 1 - raw : raw);
                   },
                   onHorizontalDragEnd: (_) {
@@ -234,9 +251,8 @@ class _GlassTabBarState extends State<GlassTabBar> {
                         duration: _drag != null
                             ? Duration(milliseconds: 60)
                             : Duration(milliseconds: 420),
-                        curve: _drag != null
-                            ? Curves.linear
-                            : Curves.easeOutBack,
+                        curve:
+                            _drag != null ? Curves.linear : Curves.easeOutBack,
                         left: pad + x + 4,
                         top: pad + 2,
                         bottom: pad + 2,
@@ -263,8 +279,8 @@ class _GlassTabBarState extends State<GlassTabBar> {
                                   icon: tabs[i].$1,
                                   activeIcon: tabs[i].$2,
                                   label: tabs[i].$3,
-                                  selected: i ==
-                                      (_drag?.round() ?? widget.index),
+                                  selected:
+                                      i == (_drag?.round() ?? widget.index),
                                   onTap: () => widget.onPick(i),
                                 ),
                               ),

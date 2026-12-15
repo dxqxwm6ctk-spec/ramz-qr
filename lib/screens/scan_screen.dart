@@ -16,6 +16,7 @@ import '../l10n.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/link_guard.dart';
+import '../widgets/special_cards.dart';
 import 'nav.dart';
 import 'result_screen.dart';
 import 'settings_sheet.dart';
@@ -1120,6 +1121,7 @@ class _ScanScreenState extends State<ScanScreen>
                         SizedBox(height: 3),
                         _riskTag(report.level),
                       ],
+                      ..._typeExtra(parsed),
                     ],
                   ),
                 ),
@@ -1135,6 +1137,13 @@ class _ScanScreenState extends State<ScanScreen>
                 ),
               ],
             ),
+            if (parsed.type == QrType.secret) ...[
+              SizedBox(height: 10),
+              Padding(
+                padding: EdgeInsetsDirectional.only(end: 8),
+                child: SecretUnlockCard(data: item.data, compact: true),
+              ),
+            ],
             SizedBox(height: 10),
             Padding(
               padding: EdgeInsetsDirectional.only(end: 8),
@@ -1168,6 +1177,66 @@ class _ScanScreenState extends State<ScanScreen>
           ],
         ),
       ),
+    );
+  }
+
+  /// سطر إضافي للدفع والفاتورة تحت الاسم.
+  List<Widget> _typeExtra(ParsedQr parsed) {
+    final pay = parsed.payment;
+    if (pay != null) {
+      return [
+        SizedBox(height: 2),
+        Text(
+          pay.amountLabel ?? tr('المبلغ بتدخله أنت', 'You enter the amount'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 13, color: AppColors.tx2),
+        ),
+        if (!pay.crcValid) ...[
+          SizedBox(height: 3),
+          _tag(paymentTamperWarning(), AppColors.danger),
+        ],
+      ];
+    }
+    final inv = parsed.invoice;
+    if (inv != null) {
+      return [
+        if (inv.total != null) ...[
+          SizedBox(height: 2),
+          Text(
+            '${tr('الإجمالي', 'Total')}: ${inv.total}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13, color: AppColors.tx2),
+          ),
+        ],
+        SizedBox(height: 3),
+        _tag(invoiceTrialNote(), AppColors.warn),
+      ];
+    }
+    return const [];
+  }
+
+  Widget _tag(String text, Color c) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+        ),
+        SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style:
+                TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c),
+          ),
+        ),
+      ],
     );
   }
 

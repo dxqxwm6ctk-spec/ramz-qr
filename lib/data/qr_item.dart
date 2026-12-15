@@ -23,9 +23,22 @@ enum QrType {
   event,
   social,
   product,
+
+  /// رمز دفع (EMVCo / Jo-QR): رَمز بيعرضه بس، ما بيدفع.
+  payment,
+
+  /// فاتورة إلكترونية (قراءة تجريبية).
+  invoice,
+
+  /// رسالة مشفّرة بكلمة سر (RAMZ1).
+  secret,
 }
 
 extension QrTypeInfo on QrType {
+  /// هل بنقدر ننشئ هالنوع من شاشة الإنشاء؟ (الدفع والفاتورة والباركود للمسح بس).
+  bool get canCreate =>
+      this != QrType.product && this != QrType.payment && this != QrType.invoice;
+
   String get label => switch (this) {
         QrType.url => tr('رابط', 'Link'),
         QrType.text => tr('نص', 'Text'),
@@ -38,6 +51,9 @@ extension QrTypeInfo on QrType {
         QrType.event => tr('حدث', 'Event'),
         QrType.social => tr('سوشال ميديا', 'Social'),
         QrType.product => tr('باركود', 'Barcode'),
+        QrType.payment => tr('دفع', 'Payment'),
+        QrType.invoice => tr('فاتورة', 'Invoice'),
+        QrType.secret => tr('رسالة سرية', 'Secret message'),
       };
 
   IconData get icon => switch (this) {
@@ -52,6 +68,9 @@ extension QrTypeInfo on QrType {
         QrType.event => Icons.event_outlined,
         QrType.social => Icons.alternate_email_rounded,
         QrType.product => Icons.barcode_reader,
+        QrType.payment => Icons.payments_outlined,
+        QrType.invoice => Icons.receipt_long_outlined,
+        QrType.secret => Icons.lock_outline_rounded,
       };
 
   /// ألوان أيقونة العنصر في السجل.
@@ -67,6 +86,9 @@ extension QrTypeInfo on QrType {
         QrType.event => const Color(0xFFFFD6E8),
         QrType.social => const Color(0xFFFFDCC2),
         QrType.product => const Color(0xFFDCE3EA),
+        QrType.payment => const Color(0xFFCDEFD9),
+        QrType.invoice => const Color(0xFFF1E4C8),
+        QrType.secret => const Color(0xFF2A2F38),
       };
 
   Color get tileFg => switch (this) {
@@ -81,6 +103,9 @@ extension QrTypeInfo on QrType {
         QrType.event => const Color(0xFF6B0F3A),
         QrType.social => const Color(0xFF5E2A00),
         QrType.product => const Color(0xFF1F2A36),
+        QrType.payment => const Color(0xFF0D4227),
+        QrType.invoice => const Color(0xFF4D3708),
+        QrType.secret => const Color(0xFFC8F23C),
       };
 }
 

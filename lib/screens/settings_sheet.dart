@@ -1,14 +1,19 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../data/backup.dart';
 import '../data/history_store.dart';
 import '../data/settings.dart';
 import '../l10n.dart';
+import '../native/app_lock.dart';
 import '../native/launch_actions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'qr_info_screen.dart';
 
-const appVersion = '1.1';
+const appVersion = '1.2';
 
 /// نافذة الإعدادات (تفتح من زر الترس أو من شاشة الأدوات).
 Future<void> showSettingsSheet(BuildContext context) {
@@ -17,8 +22,8 @@ Future<void> showSettingsSheet(BuildContext context) {
     useRootNavigator: true,
     isScrollControlled: true,
     builder: (context) => ListenableBuilder(
-      listenable:
-          Listenable.merge([HistoryStore.instance, AppSettings.instance]),
+      listenable: Listenable.merge(
+          [HistoryStore.instance, AppSettings.instance, AppLock.instance]),
       builder: (context, _) => _SettingsBody(),
     ),
   );
@@ -52,10 +57,16 @@ class _SettingsBody extends StatelessWidget {
                 onChanged: s.setThemeMode,
                 options: [
                   (ThemeMode.dark, tr('داكن', 'Dark'), Icons.dark_mode_rounded),
-                  (ThemeMode.light, tr('فاتح', 'Light'),
-                      Icons.light_mode_rounded),
-                  (ThemeMode.system, tr('حسب الجهاز', 'System'),
-                      Icons.brightness_auto_rounded),
+                  (
+                    ThemeMode.light,
+                    tr('فاتح', 'Light'),
+                    Icons.light_mode_rounded
+                  ),
+                  (
+                    ThemeMode.system,
+                    tr('حسب الجهاز', 'System'),
+                    Icons.brightness_auto_rounded
+                  ),
                 ],
               ),
               SizedBox(height: 16),
@@ -102,11 +113,49 @@ class _SettingsBody extends StatelessWidget {
               _Switch(
                 icon: Icons.shield_outlined,
                 title: tr('فحص الروابط', 'Check links'),
-                subtitle: tr(
-                    'ينبهك قبل ما تفتح رابط مشبوه، والفحص على جوالك',
+                subtitle: tr('ينبهك قبل ما تفتح رابط مشبوه، والفحص على جوالك',
                     'Warns you before opening a suspicious link, checked on your phone'),
                 value: s.linkCheck,
                 onChanged: s.setLinkCheck,
+              ),
+              SizedBox(height: 14),
+              SectionLabel(tr('الخصوصية', 'Privacy')),
+              SizedBox(height: 4),
+              _Switch(
+                icon: Icons.lock_outline_rounded,
+                title: tr('قفل السجل ببصمة الوجه أو الإصبع',
+                    'Lock history with Face ID or fingerprint'),
+                subtitle: tr(
+                    'بيضل مقفول لحد ما تفتحه، وبيرجع يتقفل لما تطلع من التطبيق',
+                    'Stays locked until you unlock it, and locks again when you leave the app'),
+                value: s.lockHistory,
+                onChanged: AppLock.instance.busy
+                    ? null
+                    : (v) => _toggleLock(context, v),
+              ),
+              SizedBox(height: 14),
+              SectionLabel(tr('النسخ الاحتياطي', 'Backup')),
+              SizedBox(height: 4),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.save_alt_rounded, color: AppColors.tx2),
+                title: Text(tr('حفظ نسخة', 'Save a backup')),
+                subtitle: Text(
+                    tr('ملف فيه السجل والمجلدات والملاحظات والإعدادات، بتحفظه وين ما بدك',
+                        'A file with your history, folders, notes and settings, saved wherever you like'),
+                    style: TextStyle(color: AppColors.mut)),
+                onTap: () => _saveBackup(context),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.settings_backup_restore_rounded,
+                    color: AppColors.tx2),
+                title: Text(tr('استرجاع نسخة', 'Restore a backup')),
+                subtitle: Text(
+                    tr('من ملف نسخة رَمز (.json)',
+                        'From a Ramz backup file (.json)'),
+                    style: TextStyle(color: AppColors.mut)),
+                onTap: () => _restoreBackup(context),
               ),
               Divider(color: AppColors.line, height: 24),
               ListTile(
@@ -181,7 +230,7 @@ class _SettingsBody extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                            tr('رَمز · الإصدار ١٫١',
+                            tr('رَمز · الإصدار ١٫٢',
                                 'Ramz · version $appVersion'),
                             style: TextStyle(color: AppColors.mut)),
                         SizedBox(height: 2),
@@ -203,12 +252,230 @@ class _SettingsBody extends StatelessWidget {
   }
 }
 
+// ---------- الخصوصية ----------
+
+/// تشغيل أو إطفاء قفل السجل: بالحالتين لازم بصمة ناجحة أولًا.
+Future<void> _toggleLock(BuildContext context, bool on) async {
+  final s = AppSettings.instance;
+  if (on) {
+    final available = await AppLock.authenticator.isAvailable();
+    if (!available) {
+      if (context.mounted) {
+        await _info(
+          context,
+          tr('ما في قفل على جهازك', 'No lock on your device'),
+          tr('حتى نقفل السجل لازم يكون على جهازك بصمة وجه أو إصبع أو رمز قفل. فعّل واحد من إعدادات الجهاز وارجع جرّب.',
+              'To lock your history, your device needs Face ID, a fingerprint or a passcode. Turn one on in the device settings, then try again.'),
+        );
+      }
+      return;
+    }
+  }
+  final r = await AppLock.instance.confirm(on
+      ? tr('أكّد إنك صاحب الجهاز حتى نقفل السجل',
+          "Confirm it's you to lock your history")
+      : tr('أكّد إنك صاحب الجهاز حتى نشيل القفل',
+          "Confirm it's you to remove the lock"));
+  switch (r) {
+    case AuthOutcome.success:
+      await s.setLockHistory(on);
+      if (context.mounted) {
+        showToast(
+            context,
+            on
+                ? tr('انقفل السجل', 'History is now locked')
+                : tr('انشال القفل عن السجل', 'History lock is off'));
+      }
+    case AuthOutcome.unavailable when !on:
+      // البصمة والرمز انشالوا عن الجهاز: ما في طريقة نتأكد، فبنسمح بإطفاء القفل.
+      await s.setLockHistory(false);
+    case AuthOutcome.unavailable:
+    case AuthOutcome.lockedOut:
+      if (context.mounted) showToast(context, authOutcomeMessage(r)!);
+    case AuthOutcome.failed:
+      break;
+  }
+}
+
+/// السجل مقفول؟ بنطلب البصمة قبل ما نصدّره أو نغيّره.
+Future<bool> _ensureHistoryUnlocked(BuildContext context) async {
+  if (!AppLock.instance.historyLocked) return true;
+  final r = await AppLock.instance.unlock();
+  final msg = authOutcomeMessage(r);
+  if (msg != null && context.mounted) showToast(context, msg);
+  return r == AuthOutcome.success;
+}
+
+Future<void> _info(BuildContext context, String title, String body) {
+  return showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(title),
+      content: Text(body),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c),
+          child:
+              Text(tr('تمام', 'OK'), style: TextStyle(color: AppColors.accent)),
+        ),
+      ],
+    ),
+  );
+}
+
+// ---------- النسخ الاحتياطي ----------
+
+Future<void> _saveBackup(BuildContext context) async {
+  if (!await _ensureHistoryUnlocked(context)) return;
+  if (!context.mounted) return;
+  final box = context.findRenderObject();
+  final origin = box is RenderBox && box.hasSize
+      ? box.localToGlobal(Offset.zero) & box.size
+      : null;
+  try {
+    await Backup.share(origin: origin, subject: tr('نسخة رَمز', 'Ramz backup'));
+  } catch (_) {
+    if (context.mounted) {
+      showToast(
+          context, tr('ما قدرنا نعمل النسخة', "Couldn't make the backup"));
+    }
+  }
+}
+
+Future<void> _restoreBackup(BuildContext context) async {
+  if (!await _ensureHistoryUnlocked(context)) return;
+  PlatformFile? file;
+  try {
+    // أي نوع ملف: بعض مدراء الملفات ما بيعرفوا .json، وبنتحقق من المحتوى بعدين.
+    file = await FilePicker.pickFile(type: FileType.any);
+  } catch (_) {
+    if (context.mounted) {
+      showToast(
+          context, tr('ما قدرنا نفتح الملفات', "Couldn't open your files"));
+    }
+    return;
+  }
+  if (file == null || !context.mounted) return;
+
+  BackupData data;
+  try {
+    final size = await file.length();
+    // ملف نسخة رَمز صغير؛ ملف ضخم أكيد مش إله.
+    if (size != null && size > 20 * 1024 * 1024) {
+      throw const BackupFormatException(BackupProblem.notRamz);
+    }
+    final bytes = await file.readAsBytes();
+    data = Backup.parse(utf8.decode(bytes, allowMalformed: true));
+  } on BackupFormatException catch (e) {
+    if (context.mounted) {
+      await _info(
+        context,
+        tr('الملف مش نسخة رَمز', 'Not a Ramz backup'),
+        e.problem == BackupProblem.tooNew
+            ? tr('هالنسخة من إصدار أحدث من رَمز. حدّث التطبيق وجرّب مرة ثانية.',
+                'This backup is from a newer version of Ramz. Update the app and try again.')
+            : tr(
+                'اختار ملف النسخة اللي حفظته من «حفظ نسخة» (اسمه بيبدأ بـ ramz-backup).',
+                'Pick a file you saved with "Save a backup" (its name starts with ramz-backup).'),
+      );
+    }
+    return;
+  } catch (_) {
+    if (context.mounted) {
+      showToast(context, tr('ما قدرنا نقرأ الملف', "Couldn't read the file"));
+    }
+    return;
+  }
+  if (!context.mounted) return;
+
+  final store = HistoryStore.instance;
+  final n = data.items.length;
+  final current = store.items.length;
+  final replace = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(tr('استرجاع النسخة', 'Restore backup')),
+      content: Text(tr(
+          'بالنسخة ${arDigits(n)} عنصر و${arDigits(data.folders.length)} مجلد، وبالسجل الآن ${arDigits(current)} عنصر.\n\nالدمج بيضيف الجديد بس. الاستبدال بيمسح السجل الحالي وبيرجّع الإعدادات من النسخة.',
+          'The backup has $n items and ${data.folders.length} folders. Your history has $current items now.\n\nMerge adds only what is new. Replace deletes your current history and restores the settings from the backup.')),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c),
+          child: Text(tr('إلغاء', 'Cancel'),
+              style: TextStyle(color: AppColors.tx2)),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(tr('استبدال', 'Replace'),
+              style: TextStyle(color: AppColors.danger)),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(tr('دمج مع السجل الحالي', 'Merge with current history'),
+              style: TextStyle(color: AppColors.accent)),
+        ),
+      ],
+    ),
+  );
+  if (replace == null || !context.mounted) return;
+
+  if (replace && current > 0) {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('استبدال السجل؟', 'Replace history?')),
+        content: Text(tr(
+            'رح تنحذف ${arDigits(current)} عنصر من السجل الحالي، وما بنقدر نرجعهم.',
+            "$current items in your current history will be deleted, and we can't bring them back.")),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(tr('إلغاء', 'Cancel'),
+                style: TextStyle(color: AppColors.tx2)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(tr('استبدل', 'Replace'),
+                style: TextStyle(color: AppColors.danger)),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !context.mounted) return;
+  }
+
+  try {
+    final report = await Backup.apply(data, replace: replace);
+    if (replace) await LaunchActions.refreshTitles();
+    if (!context.mounted) return;
+    final parts = <String>[
+      tr('انضاف ${arDigits(report.added)} عنصر', '${report.added} items added'),
+      if (report.alreadyThere > 0)
+        tr('${arDigits(report.alreadyThere)} كانوا موجودين أصلًا',
+            '${report.alreadyThere} were already there'),
+      if (report.foldersAdded > 0)
+        tr('${arDigits(report.foldersAdded)} مجلد جديد',
+            '${report.foldersAdded} new folders'),
+      if (report.invalid > 0)
+        tr('${arDigits(report.invalid)} ما قدرنا نقرأهم',
+            "${report.invalid} couldn't be read"),
+    ];
+    await _info(context, tr('رجعت النسخة', 'Backup restored'),
+        parts.join(tr('، ', ', ')));
+  } catch (_) {
+    if (context.mounted) {
+      showToast(
+          context, tr('ما قدرنا نسترجع النسخة', "Couldn't restore the backup"));
+    }
+  }
+}
+
 class _Switch extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
   const _Switch({
     required this.icon,
     required this.title,
