@@ -33,7 +33,7 @@
 mobile_scanner (المسح) · qr (توليد الرمز) · shared_preferences (السجل) · share_plus · url_launcher · gal (حفظ بالمعرض) · printing + pdf (طباعة) · google_fonts · path_provider
 
 ## iOS عن طريق GitHub Actions
-في ملفين داخل `.github/workflows/`، والاثنين بيشتغلوا على جهاز ماك من GitHub (ما بتحتاج ماك عندك):
+في ملفين داخل `.github/workflows/`، والاثنين بيشتغلوا على جهاز ماك من GitHub عليه Xcode 27 (الـ runner `xcode-27`) (ما بتحتاج ماك عندك):
 
 ### 1. `ios-sideloadly.yml` (للتثبيت بـ Sideloadly)
 - يبني ملف `ramz-qr-sideloadly.ipa` **بدون توقيع**.
