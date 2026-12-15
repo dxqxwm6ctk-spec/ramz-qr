@@ -121,6 +121,26 @@ jobs:
           ls -d build/ios/archive/Runner.xcarchive
           /usr/libexec/PlistBuddy -c 'Print :ApplicationProperties' build/ios/archive/Runner.xcarchive/Info.plist
 
+      - name: Put the app's entitlements into the archive
+        # The archive is built unsigned, so it carries no entitlements. Export reads
+        # them from the app's signature, so we add an ad-hoc signature that holds
+        # them (Wi-Fi join needs com.apple.developer.networking.HotspotConfiguration).
+        # Export replaces this signature with the real one.
+        run: |
+          set -euo pipefail
+          APP=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+          find "$APP/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -print0 2>/dev/null \
+            | xargs -0 -I{} codesign --force --sign - --timestamp=none "{}"
+          for EXT in "$APP"/PlugIns/*.appex; do
+            [ -e "$EXT" ] || continue
+            find "$EXT/Frameworks" -maxdepth 1 -name '*.framework' -print0 2>/dev/null \
+              | xargs -0 -I{} codesign --force --sign - --timestamp=none "{}"
+            codesign --force --sign - --timestamp=none "$EXT"
+          done
+          codesign --force --sign - --timestamp=none \
+            --entitlements ios/Runner/Runner.entitlements "$APP"
+          codesign -d --entitlements - "$APP"
+
       - name: Write ExportOptions.plist
         env:
           TEAM_ID: ${{ steps.team.outputs.team_id }}
@@ -158,6 +178,10 @@ jobs:
             -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
             -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
           ls -lh build/ios/ipa/
+          # Show what Apple will see, so a missing entitlement is easy to spot.
+          rm -rf "$RUNNER_TEMP/ipa-check" && mkdir -p "$RUNNER_TEMP/ipa-check"
+          unzip -q build/ios/ipa/*.ipa -d "$RUNNER_TEMP/ipa-check"
+          codesign -d --entitlements - "$RUNNER_TEMP/ipa-check/Payload/Runner.app" || true
 
       - name: Upload to TestFlight
         env:
