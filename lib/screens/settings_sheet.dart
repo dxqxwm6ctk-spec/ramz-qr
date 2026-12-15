@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/history_store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'qr_info_screen.dart';
 
 /// نافذة الإعدادات (تفتح من زر الترس في شاشة المسح).
 Future<void> showSettingsSheet(BuildContext context) {
@@ -77,6 +78,21 @@ Future<void> showSettingsSheet(BuildContext context) {
                             }
                           }
                         },
+                ),
+                const Divider(color: AppColors.line),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.lightbulb_outline_rounded,
+                      color: AppColors.lime),
+                  title: const Text('كيف بيشتغل رمز QR؟'),
+                  subtitle: const Text('كيف بينعمل وكيف الكاميرا بتفهمه',
+                      style: TextStyle(color: AppColors.mut)),
+                  onTap: () {
+                    final nav = Navigator.of(context);
+                    nav.pop();
+                    nav.push(MaterialPageRoute<void>(
+                        builder: (_) => const QrInfoScreen()));
+                  },
                 ),
                 const Divider(color: AppColors.line),
                 const SizedBox(height: 8),
