@@ -6,6 +6,8 @@
 	<string>يستخدم رَمز الكاميرا لمسح رموز QR.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>يحفظ رَمز صورة الرمز في الصور.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>يحتاج رَمز إذن الصور حتى يحفظ صورة الرمز فيها.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>https</string>
