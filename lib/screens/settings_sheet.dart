@@ -13,7 +13,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'qr_info_screen.dart';
 
-const appVersion = '1.2';
+const appVersion = '1.2.1';
 
 /// نافذة الإعدادات (تفتح من زر الترس أو من شاشة الأدوات).
 Future<void> showSettingsSheet(BuildContext context) {
@@ -230,7 +230,7 @@ class _SettingsBody extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                            tr('رَمز · الإصدار ١٫٢',
+                            tr('رَمز · الإصدار ١٫٢٫١',
                                 'Ramz · version $appVersion'),
                             style: TextStyle(color: AppColors.mut)),
                         SizedBox(height: 2),
