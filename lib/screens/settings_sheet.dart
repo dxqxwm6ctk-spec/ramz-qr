@@ -84,8 +84,17 @@ Future<void> showSettingsSheet(BuildContext context) {
                   children: [
                     RamzLogo(size: 28),
                     SizedBox(width: 10),
-                    Text('رَمز · الإصدار ١٫٠',
-                        style: TextStyle(color: AppColors.mut)),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('رَمز · الإصدار ١٫٠',
+                            style: TextStyle(color: AppColors.mut)),
+                        SizedBox(height: 2),
+                        Text('المطوّر: Alhasan Farag',
+                            style: TextStyle(
+                                color: AppColors.mut, fontSize: 12)),
+                      ],
+                    ),
                   ],
                 ),
               ],
