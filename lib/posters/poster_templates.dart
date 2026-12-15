@@ -1,0 +1,969 @@
+import 'package:flutter/material.dart';
+
+import '../data/qr_item.dart';
+import '../l10n.dart';
+import 'doodles.dart';
+
+/// النص اللي طلبه المستخدم بالحرف: أول اقتراح ونص قوالب الفضول.
+const kFeaturedCaption = 'بعرف فضولك ما بيسمح لك ما تمسحه';
+
+/// اقتراحات النص (المستخدم يقدر يختار أو يكتب نصه).
+const kCaptionPresets = <String>[
+  kFeaturedCaption,
+  'امسحه إذا بتجرأ',
+  'في مفاجأة إلك هون',
+  'لا تمسحه... جد لا تمسحه',
+  'امسحني وشوف',
+  'امسحني هسه',
+  'شو بتستنى؟ امسح!',
+  'امسح للدفع',
+  'امسح وشوف المنيو',
+  'امسح للواي فاي',
+  'تابعنا',
+  'شكرًا لك',
+  'Scan it for a surprise',
+  'Scan me',
+  "Don't scan this",
+  'Scan to pay',
+  'Thank you!',
+];
+
+enum PosterCategory { curiosity, sticker, wallpaper, print }
+
+extension PosterCategoryInfo on PosterCategory {
+  String get label => switch (this) {
+        PosterCategory.curiosity => tr('فضول', 'Curiosity'),
+        PosterCategory.sticker => tr('ملصقات', 'Stickers'),
+        PosterCategory.wallpaper => tr('خلفيات', 'Wallpapers'),
+        PosterCategory.print => tr('للطباعة', 'Print'),
+      };
+
+  IconData get icon => switch (this) {
+        PosterCategory.curiosity => Icons.visibility_rounded,
+        PosterCategory.sticker => Icons.emoji_emotions_outlined,
+        PosterCategory.wallpaper => Icons.smartphone_rounded,
+        PosterCategory.print => Icons.print_outlined,
+      };
+}
+
+/// مقاس الصورة النهائية.
+enum PosterSize { square, portrait, story, a4 }
+
+extension PosterSizeInfo on PosterSize {
+  /// المقاس بالبكسل عند التصدير.
+  Size get pixels => switch (this) {
+        PosterSize.square => const Size(1080, 1080),
+        PosterSize.portrait => const Size(1080, 1350),
+        PosterSize.story => const Size(1080, 1920),
+        PosterSize.a4 => const Size(2480, 3508),
+      };
+
+  /// الارتفاع ÷ العرض.
+  double get aspect => pixels.height / pixels.width;
+
+  String get label => switch (this) {
+        PosterSize.square => '1:1',
+        PosterSize.portrait => '4:5',
+        PosterSize.story => '9:16',
+        PosterSize.a4 => 'A4',
+      };
+
+  String get longLabel => switch (this) {
+        PosterSize.square => tr('مربع', 'Square'),
+        PosterSize.portrait => tr('بوست', 'Post'),
+        PosterSize.story => tr('ستوري', 'Story'),
+        PosterSize.a4 => tr('ورقة A4', 'A4 page'),
+      };
+}
+
+/// طريقة ترتيب القالب.
+enum PosterScene {
+  /// نص فوق ورمز تحت وسهم بينهم.
+  teaserTop,
+
+  /// رمز فوق ونص تحت.
+  teaserBottom,
+
+  /// شخصية بتطل من جنب الصورة.
+  teaserPeekSide,
+
+  /// شخصية كبيرة بتطل من تحت.
+  teaserPeekBottom,
+
+  /// رمز بجهة ونص وشخصية بالجهة الثانية.
+  teaserSide,
+
+  /// ملصق: الرمز على بطن الشخصية.
+  stickerBelly,
+
+  /// ملصق: الشخصية ماسكة لوحة فيها الرمز.
+  stickerSign,
+
+  /// خلفية جوال: بطاقة الرمز وشخصية ماسكة غرض.
+  wallpaper,
+
+  /// ورقة للطباعة: عنوان وبطاقة وشخصية بتطل فوقها.
+  printCard,
+}
+
+/// ألوان قالب.
+@immutable
+class PosterPalette {
+  final String id;
+  final Color bg;
+  final Color? bg2;
+  final Color text;
+  final Color ink;
+  final Color accent;
+  final Color accent2;
+  final Color charFill;
+  final Color card;
+
+  /// لون نقاط الرمز (غامق دائمًا حتى ينقرا).
+  final Color code;
+  final Color code2;
+
+  /// خلفية شفافة (للملصقات).
+  final bool transparent;
+
+  const PosterPalette({
+    required this.id,
+    required this.bg,
+    this.bg2,
+    required this.text,
+    this.ink = const Color(0xFF15171A),
+    required this.accent,
+    required this.accent2,
+    this.charFill = Colors.white,
+    this.card = Colors.white,
+    this.code = const Color(0xFF111418),
+    this.code2 = const Color(0xFF111418),
+    this.transparent = false,
+  });
+
+  bool get isDark => bg.computeLuminance() < 0.25 && !transparent;
+
+  DoodleInk get doodleInk => DoodleInk(
+        line: ink,
+        fill: charFill,
+        accent: accent,
+        accent2: accent2,
+      );
+}
+
+/// القوالب الجاهزة.
+abstract final class PosterPalettes {
+  static const cream = PosterPalette(
+    id: 'cream',
+    bg: Color(0xFFFFF6E5),
+    bg2: Color(0xFFFFE9C7),
+    text: Color(0xFF1A1714),
+    accent: Color(0xFFFF6B4A),
+    accent2: Color(0xFFFFC53D),
+  );
+  static const sky = PosterPalette(
+    id: 'sky',
+    bg: Color(0xFFE4F2FF),
+    bg2: Color(0xFFC9E4FF),
+    text: Color(0xFF0E2440),
+    accent: Color(0xFF2F6BFF),
+    accent2: Color(0xFFFFC53D),
+    code: Color(0xFF0E2440),
+    code2: Color(0xFF1C3F7A),
+  );
+  static const pink = PosterPalette(
+    id: 'pink',
+    bg: Color(0xFFFFE6F0),
+    bg2: Color(0xFFFFCFE2),
+    text: Color(0xFF3A0B22),
+    accent: Color(0xFFFF3F84),
+    accent2: Color(0xFF7C4DFF),
+    charFill: Color(0xFFFFF8FB),
+    code: Color(0xFF3A0B22),
+    code2: Color(0xFF5B1640),
+  );
+  static const lime = PosterPalette(
+    id: 'lime',
+    bg: Color(0xFFF0FBCB),
+    bg2: Color(0xFFD9F57E),
+    text: Color(0xFF0D1014),
+    accent: Color(0xFF0D1014),
+    accent2: Color(0xFFFF6B4A),
+  );
+  static const lavender = PosterPalette(
+    id: 'lavender',
+    bg: Color(0xFFEFE9FF),
+    bg2: Color(0xFFDCD0FF),
+    text: Color(0xFF221248),
+    accent: Color(0xFF6A4CFF),
+    accent2: Color(0xFFFF9F1C),
+    code: Color(0xFF221248),
+    code2: Color(0xFF3B1E85),
+  );
+  static const mint = PosterPalette(
+    id: 'mint',
+    bg: Color(0xFFE1F8EE),
+    bg2: Color(0xFFC3EFDB),
+    text: Color(0xFF07382A),
+    accent: Color(0xFF0E9F6E),
+    accent2: Color(0xFFFFC53D),
+    code: Color(0xFF07382A),
+    code2: Color(0xFF0B4F3B),
+  );
+  static const lemon = PosterPalette(
+    id: 'lemon',
+    bg: Color(0xFFFFE45C),
+    bg2: Color(0xFFFFD21F),
+    text: Color(0xFF15171A),
+    accent: Color(0xFF15171A),
+    accent2: Color(0xFFFF5A5F),
+  );
+  static const sunset = PosterPalette(
+    id: 'sunset',
+    bg: Color(0xFFFF9466),
+    bg2: Color(0xFFFFC977),
+    text: Color(0xFF2A1205),
+    accent: Color(0xFF2A1205),
+    accent2: Color(0xFFFFF1C9),
+    code: Color(0xFF2A1205),
+    code2: Color(0xFF5A260D),
+  );
+  static const night = PosterPalette(
+    id: 'night',
+    bg: Color(0xFF0E1116),
+    bg2: Color(0xFF1C2430),
+    text: Color(0xFFF3F5F0),
+    accent: Color(0xFFC8F23C),
+    accent2: Color(0xFFFF7AA8),
+  );
+  static const navy = PosterPalette(
+    id: 'navy',
+    bg: Color(0xFF0F1B3D),
+    bg2: Color(0xFF203A7A),
+    text: Color(0xFFFFF4D6),
+    accent: Color(0xFFFFC53D),
+    accent2: Color(0xFF7FD1FF),
+    code: Color(0xFF0F1B3D),
+    code2: Color(0xFF203A7A),
+  );
+  static const grape = PosterPalette(
+    id: 'grape',
+    bg: Color(0xFF2A1240),
+    bg2: Color(0xFF52226F),
+    text: Color(0xFFFFFFFF),
+    accent: Color(0xFFFF7AC6),
+    accent2: Color(0xFFFFD84D),
+    code: Color(0xFF2A1240),
+    code2: Color(0xFF52226F),
+  );
+  static const forest = PosterPalette(
+    id: 'forest',
+    bg: Color(0xFF0F2E25),
+    bg2: Color(0xFF1C4D3D),
+    text: Color(0xFFEFFBC9),
+    accent: Color(0xFFC8F23C),
+    accent2: Color(0xFFFFB36B),
+    code: Color(0xFF0F2E25),
+    code2: Color(0xFF1C4D3D),
+  );
+  static const clear = PosterPalette(
+    id: 'clear',
+    bg: Color(0x00FFFFFF),
+    text: Color(0xFF15171A),
+    accent: Color(0xFFFF3F84),
+    accent2: Color(0xFFFFC53D),
+    code: Color(0xFF2B1260),
+    code2: Color(0xFF0B5E8C),
+    transparent: true,
+  );
+  static const clearMint = PosterPalette(
+    id: 'clear_mint',
+    bg: Color(0x00FFFFFF),
+    text: Color(0xFF07382A),
+    accent: Color(0xFF0E9F6E),
+    accent2: Color(0xFFFFC53D),
+    charFill: Color(0xFFE6FFF3),
+    code: Color(0xFF07382A),
+    code2: Color(0xFF0E6E8C),
+    transparent: true,
+  );
+  static const clearPeach = PosterPalette(
+    id: 'clear_peach',
+    bg: Color(0x00FFFFFF),
+    text: Color(0xFF3A0B22),
+    accent: Color(0xFFFF6B4A),
+    accent2: Color(0xFF7C4DFF),
+    charFill: Color(0xFFFFE7D6),
+    code: Color(0xFF3A0B22),
+    code2: Color(0xFF6A1B4D),
+    transparent: true,
+  );
+
+  static const light = [cream, sky, pink, lime, lavender, mint];
+  static const dark = [night, navy, grape, forest];
+  static const sticker = [clear, clearMint, clearPeach, cream, sky, pink, night];
+  static const bold = [lemon, sunset, night, navy, pink, lime];
+  static const print = [cream, sky, pink, lime, mint, lavender, lemon, night];
+}
+
+/// قالب واحد.
+@immutable
+class PosterTemplate {
+  final String id;
+  final String nameAr, nameEn;
+  final PosterCategory category;
+  final PosterScene scene;
+
+  /// المقاسات المتاحة (الأول هو الافتراضي).
+  final List<PosterSize> sizes;
+  final Doodle character;
+  final DoodlePose pose;
+  final DoodleHat hat;
+  final DoodleProp? prop;
+  final ArrowStyle arrow;
+  final List<PosterPalette> palettes;
+
+  /// النصوص الافتراضية (فاضي = القالب ما فيه هذا الحقل).
+  final String headerAr, headerEn;
+  final String captionAr, captionEn;
+  final String footerAr, footerEn;
+
+  /// فيه سطر لاسم المحل/الشبكة.
+  final bool hasShopName;
+
+  /// يقبل شعار المستخدم.
+  final bool supportsLogo;
+
+  /// قلب التصميم أفقيًا.
+  final bool mirror;
+
+  const PosterTemplate({
+    required this.id,
+    required this.nameAr,
+    required this.nameEn,
+    required this.category,
+    required this.scene,
+    required this.sizes,
+    required this.character,
+    this.pose = DoodlePose.happy,
+    this.hat = DoodleHat.none,
+    this.prop,
+    this.arrow = ArrowStyle.swoosh,
+    required this.palettes,
+    this.headerAr = '',
+    this.headerEn = '',
+    required this.captionAr,
+    required this.captionEn,
+    this.footerAr = '',
+    this.footerEn = '',
+    this.hasShopName = false,
+    this.supportsLogo = false,
+    this.mirror = false,
+  });
+
+  String get name => tr(nameAr, nameEn);
+  bool get hasHeader => headerAr.isNotEmpty;
+  bool get hasFooter => footerAr.isNotEmpty;
+  PosterSize get defaultSize => sizes.first;
+  bool get isPrint => category == PosterCategory.print;
+
+  String get defaultHeader => tr(headerAr, headerEn);
+  String get defaultCaption => tr(captionAr, captionEn);
+  String get defaultFooter => tr(footerAr, footerEn);
+}
+
+/// اختيارات المستخدم على القالب.
+@immutable
+class PosterOptions {
+  final String header;
+  final String caption;
+  final String footer;
+  final String shopName;
+  final int palette;
+  final PosterSize size;
+
+  /// اسم صورة الشعار في LogoStore.
+  final String? logo;
+  final bool showLogo;
+
+  const PosterOptions({
+    this.header = '',
+    this.caption = '',
+    this.footer = '',
+    this.shopName = '',
+    this.palette = 0,
+    this.size = PosterSize.square,
+    this.logo,
+    this.showLogo = false,
+  });
+
+  factory PosterOptions.defaultsFor(PosterTemplate t, {QrItem? item}) {
+    var shop = '';
+    if (t.hasShopName && item != null) {
+      shop = wifiName(item.data) ?? item.title;
+    }
+    final file = item?.style.logoFile;
+    return PosterOptions(
+      header: t.defaultHeader,
+      caption: t.defaultCaption,
+      footer: t.defaultFooter,
+      shopName: shop,
+      size: t.defaultSize,
+      logo: t.supportsLogo ? file : null,
+      showLogo: t.supportsLogo && file != null,
+    );
+  }
+
+  PosterOptions copyWith({
+    String? header,
+    String? caption,
+    String? footer,
+    String? shopName,
+    int? palette,
+    PosterSize? size,
+    String? Function()? logo,
+    bool? showLogo,
+  }) =>
+      PosterOptions(
+        header: header ?? this.header,
+        caption: caption ?? this.caption,
+        footer: footer ?? this.footer,
+        shopName: shopName ?? this.shopName,
+        palette: palette ?? this.palette,
+        size: size ?? this.size,
+        logo: logo != null ? logo() : this.logo,
+        showLogo: showLogo ?? this.showLogo,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is PosterOptions &&
+      other.header == header &&
+      other.caption == caption &&
+      other.footer == footer &&
+      other.shopName == shopName &&
+      other.palette == palette &&
+      other.size == size &&
+      other.logo == logo &&
+      other.showLogo == showLogo;
+
+  @override
+  int get hashCode => Object.hash(
+      header, caption, footer, shopName, palette, size, logo, showLogo);
+}
+
+/// اسم شبكة الواي فاي من نص الرمز (WIFI:S:name;...).
+String? wifiName(String data) {
+  if (!data.toUpperCase().startsWith('WIFI:')) return null;
+  final m = RegExp(r'(?:^WIFI:|;)S:((?:\\.|[^;])*)', caseSensitive: false)
+      .firstMatch(data);
+  final s = m?.group(1)?.replaceAllMapped(RegExp(r'\\(.)'), (x) => x[1]!);
+  return (s == null || s.isEmpty) ? null : s;
+}
+
+const _teaserSizes3 = [PosterSize.story, PosterSize.portrait, PosterSize.square];
+
+/// كل القوالب.
+const List<PosterTemplate> kPosterTemplates = [
+  // ---------- فضول ----------
+  PosterTemplate(
+    id: 'teaser_peace',
+    nameAr: 'سلام وفضول',
+    nameEn: 'Peace & curiosity',
+    category: PosterCategory.curiosity,
+    scene: PosterScene.teaserTop,
+    sizes: _teaserSizes3,
+    character: Doodle.blob,
+    pose: DoodlePose.peace,
+    hat: DoodleHat.cap,
+    arrow: ArrowStyle.loop,
+    palettes: [
+      PosterPalettes.cream,
+      PosterPalettes.lime,
+      PosterPalettes.sky,
+      PosterPalettes.pink,
+      PosterPalettes.night,
+      PosterPalettes.grape,
+    ],
+    captionAr: kFeaturedCaption,
+    captionEn: kFeaturedCaption,
+  ),
+  PosterTemplate(
+    id: 'teaser_cover',
+    nameAr: 'ما بدي أشوف',
+    nameEn: 'No peeking',
+    category: PosterCategory.curiosity,
+    scene: PosterScene.teaserBottom,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.cat,
+    pose: DoodlePose.coverEyes,
+    arrow: ArrowStyle.zigzag,
+    palettes: [
+      PosterPalettes.pink,
+      PosterPalettes.cream,
+      PosterPalettes.lavender,
+      PosterPalettes.mint,
+      PosterPalettes.navy,
+      PosterPalettes.night,
+    ],
+    captionAr: kFeaturedCaption,
+    captionEn: kFeaturedCaption,
+  ),
+  PosterTemplate(
+    id: 'teaser_peek_side',
+    nameAr: 'مين هناك؟',
+    nameEn: "Who's there?",
+    category: PosterCategory.curiosity,
+    scene: PosterScene.teaserPeekSide,
+    sizes: _teaserSizes3,
+    character: Doodle.bear,
+    pose: DoodlePose.peek,
+    arrow: ArrowStyle.swoosh,
+    palettes: [
+      PosterPalettes.navy,
+      PosterPalettes.night,
+      PosterPalettes.forest,
+      PosterPalettes.cream,
+      PosterPalettes.sky,
+      PosterPalettes.lemon,
+    ],
+    captionAr: kFeaturedCaption,
+    captionEn: kFeaturedCaption,
+  ),
+  PosterTemplate(
+    id: 'teaser_point',
+    nameAr: 'هاد هو!',
+    nameEn: "That's it!",
+    category: PosterCategory.curiosity,
+    scene: PosterScene.teaserSide,
+    sizes: [PosterSize.square, PosterSize.portrait],
+    character: Doodle.robot,
+    pose: DoodlePose.point,
+    arrow: ArrowStyle.dotted,
+    palettes: [
+      PosterPalettes.lime,
+      PosterPalettes.lemon,
+      PosterPalettes.sky,
+      PosterPalettes.cream,
+      PosterPalettes.night,
+      PosterPalettes.forest,
+    ],
+    captionAr: kFeaturedCaption,
+    captionEn: kFeaturedCaption,
+  ),
+  PosterTemplate(
+    id: 'teaser_shrug',
+    nameAr: 'مش عارف شو فيه',
+    nameEn: 'No idea what it is',
+    category: PosterCategory.curiosity,
+    scene: PosterScene.teaserTop,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.frog,
+    pose: DoodlePose.shrug,
+    arrow: ArrowStyle.squiggle,
+    palettes: [
+      PosterPalettes.mint,
+      PosterPalettes.pink,
+      PosterPalettes.cream,
+      PosterPalettes.lemon,
+      PosterPalettes.forest,
+      PosterPalettes.night,
+    ],
+    captionAr: kFeaturedCaption,
+    captionEn: kFeaturedCaption,
+    mirror: true,
+  ),
+  PosterTemplate(
+    id: 'teaser_ghost',
+    nameAr: 'شبح فضولي',
+    nameEn: 'Curious ghost',
+    category: PosterCategory.curiosity,
+    scene: PosterScene.teaserPeekBottom,
+    sizes: _teaserSizes3,
+    character: Doodle.ghost,
+    pose: DoodlePose.peek,
+    arrow: ArrowStyle.loop,
+    palettes: [
+      PosterPalettes.grape,
+      PosterPalettes.night,
+      PosterPalettes.navy,
+      PosterPalettes.lavender,
+      PosterPalettes.pink,
+      PosterPalettes.sky,
+    ],
+    captionAr: kFeaturedCaption,
+    captionEn: kFeaturedCaption,
+  ),
+  PosterTemplate(
+    id: 'teaser_bunny',
+    nameAr: 'أرنب بيأشّر',
+    nameEn: 'Pointing bunny',
+    category: PosterCategory.curiosity,
+    scene: PosterScene.teaserSide,
+    sizes: [PosterSize.square, PosterSize.portrait],
+    character: Doodle.bunny,
+    pose: DoodlePose.point,
+    hat: DoodleHat.beanie,
+    arrow: ArrowStyle.swoosh,
+    palettes: [
+      PosterPalettes.sky,
+      PosterPalettes.pink,
+      PosterPalettes.lavender,
+      PosterPalettes.cream,
+      PosterPalettes.grape,
+      PosterPalettes.navy,
+    ],
+    captionAr: kFeaturedCaption,
+    captionEn: kFeaturedCaption,
+    mirror: true,
+  ),
+  PosterTemplate(
+    id: 'teaser_owl',
+    nameAr: 'بومة محققة',
+    nameEn: 'Detective owl',
+    category: PosterCategory.curiosity,
+    scene: PosterScene.teaserBottom,
+    sizes: _teaserSizes3,
+    character: Doodle.owl,
+    pose: DoodlePose.point,
+    prop: DoodleProp.magnifier,
+    arrow: ArrowStyle.dotted,
+    palettes: [
+      PosterPalettes.night,
+      PosterPalettes.forest,
+      PosterPalettes.navy,
+      PosterPalettes.cream,
+      PosterPalettes.lemon,
+      PosterPalettes.mint,
+    ],
+    captionAr: kFeaturedCaption,
+    captionEn: kFeaturedCaption,
+  ),
+  PosterTemplate(
+    id: 'teaser_cloud',
+    nameAr: 'غيمة بتحلم',
+    nameEn: 'Dreamy cloud',
+    category: PosterCategory.curiosity,
+    scene: PosterScene.teaserTop,
+    sizes: [PosterSize.square, PosterSize.portrait, PosterSize.story],
+    character: Doodle.cloud,
+    pose: DoodlePose.peace,
+    hat: DoodleHat.party,
+    arrow: ArrowStyle.zigzag,
+    palettes: [
+      PosterPalettes.lavender,
+      PosterPalettes.sky,
+      PosterPalettes.sunset,
+      PosterPalettes.navy,
+      PosterPalettes.grape,
+      PosterPalettes.lime,
+    ],
+    captionAr: kFeaturedCaption,
+    captionEn: kFeaturedCaption,
+  ),
+
+  // ---------- ملصقات ----------
+  PosterTemplate(
+    id: 'sticker_blob',
+    nameAr: 'دبدوب الرمز',
+    nameEn: 'Code buddy',
+    category: PosterCategory.sticker,
+    scene: PosterScene.stickerBelly,
+    sizes: [PosterSize.square],
+    character: Doodle.blob,
+    palettes: PosterPalettes.sticker,
+    captionAr: 'امسحني هسه',
+    captionEn: 'Scan me now',
+  ),
+  PosterTemplate(
+    id: 'sticker_ghost',
+    nameAr: 'شبح لطيف',
+    nameEn: 'Cute ghost',
+    category: PosterCategory.sticker,
+    scene: PosterScene.stickerBelly,
+    sizes: [PosterSize.square],
+    character: Doodle.ghost,
+    palettes: [
+      PosterPalettes.clearMint,
+      PosterPalettes.clear,
+      PosterPalettes.clearPeach,
+      PosterPalettes.grape,
+      PosterPalettes.night,
+      PosterPalettes.lavender,
+    ],
+    captionAr: 'امسحني وشوف',
+    captionEn: 'Scan me & see',
+    mirror: true,
+  ),
+  PosterTemplate(
+    id: 'sticker_cat',
+    nameAr: 'قطة ماسكة لوحة',
+    nameEn: 'Cat with a sign',
+    category: PosterCategory.sticker,
+    scene: PosterScene.stickerSign,
+    sizes: [PosterSize.square],
+    character: Doodle.cat,
+    pose: DoodlePose.grip,
+    palettes: PosterPalettes.sticker,
+    captionAr: 'شو بتستنى؟ امسح!',
+    captionEn: 'What are you waiting for?',
+  ),
+  PosterTemplate(
+    id: 'sticker_frog',
+    nameAr: 'ضفدع جريء',
+    nameEn: 'Brave frog',
+    category: PosterCategory.sticker,
+    scene: PosterScene.stickerSign,
+    sizes: [PosterSize.square],
+    character: Doodle.frog,
+    pose: DoodlePose.grip,
+    palettes: [
+      PosterPalettes.clearMint,
+      PosterPalettes.clear,
+      PosterPalettes.clearPeach,
+      PosterPalettes.mint,
+      PosterPalettes.lemon,
+      PosterPalettes.forest,
+    ],
+    captionAr: 'امسحه إذا بتجرأ',
+    captionEn: 'Scan it if you dare',
+    mirror: true,
+  ),
+
+  // ---------- خلفيات ----------
+  PosterTemplate(
+    id: 'wall_wallet',
+    nameAr: 'المحفظة فاضية',
+    nameEn: 'Empty wallet',
+    category: PosterCategory.wallpaper,
+    scene: PosterScene.wallpaper,
+    sizes: [PosterSize.story],
+    character: Doodle.cat,
+    pose: DoodlePose.hold,
+    prop: DoodleProp.wallet,
+    palettes: [
+      PosterPalettes.cream,
+      PosterPalettes.night,
+      PosterPalettes.sky,
+      PosterPalettes.pink,
+      PosterPalettes.navy,
+      PosterPalettes.lemon,
+    ],
+    headerAr: 'امسح للدفع...',
+    headerEn: 'Scan to pay...',
+    captionAr: 'المحفظة فاضية... ساعدني',
+    captionEn: 'My wallet is empty... help',
+  ),
+  PosterTemplate(
+    id: 'wall_owl',
+    nameAr: 'البومة لقتها',
+    nameEn: 'Owl found it',
+    category: PosterCategory.wallpaper,
+    scene: PosterScene.wallpaper,
+    sizes: [PosterSize.story],
+    character: Doodle.owl,
+    pose: DoodlePose.point,
+    prop: DoodleProp.magnifier,
+    palettes: [
+      PosterPalettes.forest,
+      PosterPalettes.navy,
+      PosterPalettes.night,
+      PosterPalettes.mint,
+      PosterPalettes.cream,
+      PosterPalettes.lavender,
+    ],
+    headerAr: 'لقيتها!',
+    headerEn: 'Found it!',
+    captionAr: 'في مفاجأة إلك هون',
+    captionEn: "There's a surprise for you here",
+  ),
+  PosterTemplate(
+    id: 'wall_robot',
+    nameAr: 'روبوت وجوال',
+    nameEn: 'Robot & phone',
+    category: PosterCategory.wallpaper,
+    scene: PosterScene.wallpaper,
+    sizes: [PosterSize.story],
+    character: Doodle.robot,
+    pose: DoodlePose.hold,
+    prop: DoodleProp.phone,
+    palettes: [
+      PosterPalettes.night,
+      PosterPalettes.lime,
+      PosterPalettes.sky,
+      PosterPalettes.grape,
+      PosterPalettes.lemon,
+      PosterPalettes.cream,
+    ],
+    headerAr: 'امسحني',
+    headerEn: 'Scan me',
+    captionAr: 'امسحني وشوف',
+    captionEn: 'Scan me & see',
+  ),
+  PosterTemplate(
+    id: 'wall_gift',
+    nameAr: 'هدية',
+    nameEn: 'Gift',
+    category: PosterCategory.wallpaper,
+    scene: PosterScene.wallpaper,
+    sizes: [PosterSize.story],
+    character: Doodle.bunny,
+    pose: DoodlePose.hold,
+    prop: DoodleProp.gift,
+    hat: DoodleHat.party,
+    palettes: [
+      PosterPalettes.pink,
+      PosterPalettes.lavender,
+      PosterPalettes.grape,
+      PosterPalettes.sunset,
+      PosterPalettes.mint,
+      PosterPalettes.navy,
+    ],
+    headerAr: 'إلك هدية',
+    headerEn: 'A gift for you',
+    captionAr: 'شو بتستنى؟ امسح!',
+    captionEn: 'What are you waiting for? Scan!',
+  ),
+
+  // ---------- للطباعة ----------
+  PosterTemplate(
+    id: 'print_pay',
+    nameAr: 'امسح للدفع',
+    nameEn: 'Scan to pay',
+    category: PosterCategory.print,
+    scene: PosterScene.printCard,
+    sizes: [PosterSize.a4],
+    character: Doodle.bear,
+    pose: DoodlePose.peek,
+    prop: DoodleProp.star,
+    palettes: PosterPalettes.print,
+    headerAr: 'امسح للدفع',
+    headerEn: 'Scan to pay',
+    captionAr: 'امسح الرمز بكاميرا جوالك',
+    captionEn: "Scan with your phone's camera",
+    footerAr: 'شكرًا لك',
+    footerEn: 'Thank you!',
+    hasShopName: true,
+    supportsLogo: true,
+  ),
+  PosterTemplate(
+    id: 'print_menu',
+    nameAr: 'المنيو',
+    nameEn: 'Menu',
+    category: PosterCategory.print,
+    scene: PosterScene.printCard,
+    sizes: [PosterSize.a4],
+    character: Doodle.cat,
+    pose: DoodlePose.peek,
+    prop: DoodleProp.coffee,
+    palettes: [
+      PosterPalettes.cream,
+      PosterPalettes.mint,
+      PosterPalettes.sunset,
+      PosterPalettes.lemon,
+      PosterPalettes.night,
+      PosterPalettes.forest,
+    ],
+    headerAr: 'امسح وشوف المنيو',
+    headerEn: 'Scan for the menu',
+    captionAr: 'المنيو كامل على جوالك',
+    captionEn: 'The full menu on your phone',
+    footerAr: 'صحتين وعافية',
+    footerEn: 'Enjoy your meal!',
+    hasShopName: true,
+    supportsLogo: true,
+  ),
+  PosterTemplate(
+    id: 'print_wifi',
+    nameAr: 'الواي فاي',
+    nameEn: 'Wi-Fi',
+    category: PosterCategory.print,
+    scene: PosterScene.printCard,
+    sizes: [PosterSize.a4],
+    character: Doodle.robot,
+    pose: DoodlePose.peek,
+    prop: DoodleProp.wifi,
+    palettes: [
+      PosterPalettes.sky,
+      PosterPalettes.lime,
+      PosterPalettes.lavender,
+      PosterPalettes.cream,
+      PosterPalettes.navy,
+      PosterPalettes.night,
+    ],
+    headerAr: 'امسح للواي فاي',
+    headerEn: 'Scan for Wi-Fi',
+    captionAr: 'اتصل بدون ما تكتب كلمة السر',
+    captionEn: 'Connect without typing a password',
+    footerAr: 'أهلًا وسهلًا',
+    footerEn: 'Welcome!',
+    hasShopName: true,
+    supportsLogo: true,
+  ),
+  PosterTemplate(
+    id: 'print_follow',
+    nameAr: 'تابعنا',
+    nameEn: 'Follow us',
+    category: PosterCategory.print,
+    scene: PosterScene.printCard,
+    sizes: [PosterSize.a4],
+    character: Doodle.owl,
+    pose: DoodlePose.peek,
+    prop: DoodleProp.heart,
+    palettes: [
+      PosterPalettes.pink,
+      PosterPalettes.lavender,
+      PosterPalettes.cream,
+      PosterPalettes.sky,
+      PosterPalettes.grape,
+      PosterPalettes.night,
+    ],
+    headerAr: 'تابعنا',
+    headerEn: 'Follow us',
+    captionAr: 'امسح وصير من عيلتنا',
+    captionEn: 'Scan and join the family',
+    footerAr: 'شكرًا لك',
+    footerEn: 'Thank you!',
+    hasShopName: true,
+    supportsLogo: true,
+  ),
+  PosterTemplate(
+    id: 'print_event',
+    nameAr: 'دعوة',
+    nameEn: 'Event',
+    category: PosterCategory.print,
+    scene: PosterScene.printCard,
+    sizes: [PosterSize.a4],
+    character: Doodle.bunny,
+    pose: DoodlePose.peek,
+    hat: DoodleHat.party,
+    prop: DoodleProp.sparkle,
+    palettes: [
+      PosterPalettes.lavender,
+      PosterPalettes.lemon,
+      PosterPalettes.pink,
+      PosterPalettes.mint,
+      PosterPalettes.grape,
+      PosterPalettes.navy,
+    ],
+    headerAr: 'إنت معزوم!',
+    headerEn: "You're invited!",
+    captionAr: 'امسح وشوف التفاصيل',
+    captionEn: 'Scan for the details',
+    footerAr: 'نشوفك هناك',
+    footerEn: 'See you there',
+    hasShopName: true,
+    supportsLogo: true,
+  ),
+];
+
+/// القوالب حسب الفئة.
+List<PosterTemplate> templatesIn(PosterCategory c) =>
+    kPosterTemplates.where((t) => t.category == c).toList();
+
+PosterTemplate? templateById(String id) {
+  for (final t in kPosterTemplates) {
+    if (t.id == id) return t;
+  }
+  return null;
+}

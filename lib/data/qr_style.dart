@@ -72,7 +72,7 @@ class QrStyle {
   final QrShape shape;
   final EyeShape eyeShape;
 
-  /// '' بدون شعار، 'icon:<codepoint>' أيقونة، 'file:<name>' صورة من الجهاز.
+  /// '' بدون شعار، `icon:<codepoint>` أيقونة، `file:<name>` صورة من الجهاز.
   final String logo;
   final String caption;
   final FrameStyle frame;

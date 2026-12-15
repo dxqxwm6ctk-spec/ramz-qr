@@ -73,13 +73,13 @@ void main() {
       display: 'example.com/menu',
       createdAt: DateTime(2026, 12, 13, 13, 20),
       favorite: true,
-      shape: QrShape.dot,
+      style: const QrStyle(shape: QrShape.dot),
       fields: const {'main': 'example.com/menu'},
     );
     final back = QrItem.decodeList(QrItem.encodeList([item])).single;
     expect(back.title, item.title);
     expect(back.favorite, isTrue);
-    expect(back.shape, QrShape.dot);
+    expect(back.style.shape, QrShape.dot);
     expect(back.fields['main'], 'example.com/menu');
   });
 }

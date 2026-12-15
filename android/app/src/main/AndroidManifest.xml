@@ -34,7 +34,30 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- روابط ramz:// (مثل ramz://scan). MainActivity بتحوّلها لـ home_widget. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ramz" />
+            </intent-filter>
+            <!-- التطبيق ما فيه routes، فما بدنا فلاتر يحاول يفتح الرابط كـ route. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
         </activity>
+        <!-- ويدجت "امسح" على الشاشة الرئيسية -->
+        <receiver
+            android:name=".ScanWidgetProvider"
+            android:exported="false"
+            android:label="@string/scan_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/scan_widget_info" />
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

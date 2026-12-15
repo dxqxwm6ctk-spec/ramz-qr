@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../theme.dart';
 
 /// زر يصغر قليلًا عند الضغط (مثل .tap في التصميم).
@@ -129,12 +130,16 @@ class PrimaryButton extends StatelessWidget {
               iconW,
               SizedBox(width: 10)
             ],
-            Text(
-              label,
-              style: TextStyle(
-                color: AppColors.onLime,
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.onLime,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             if (!iconFirst && iconW != null) ...[
@@ -305,8 +310,8 @@ String dayLabel(DateTime d) {
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(d.year, d.month, d.day);
   final diff = today.difference(day).inDays;
-  if (diff == 0) return 'اليوم';
-  if (diff == 1) return 'أمس';
+  if (diff == 0) return tr('اليوم', 'Today');
+  if (diff == 1) return tr('أمس', 'Yesterday');
   return arDigits('${d.day}/${d.month}/${d.year}');
 }
 
@@ -314,5 +319,5 @@ String dayLabel(DateTime d) {
 String timeLabel(DateTime d) {
   final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
   final m = d.minute.toString().padLeft(2, '0');
-  return arDigits('$h:$m ${d.hour < 12 ? 'ص' : 'م'}');
+  return arDigits('$h:$m ${d.hour < 12 ? tr('ص', 'AM') : tr('م', 'PM')}');
 }
