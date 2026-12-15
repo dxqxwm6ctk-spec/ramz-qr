@@ -14,7 +14,7 @@ Future<void> showSettingsSheet(BuildContext context) {
       builder: (context, _) {
         final store = HistoryStore.instance;
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -100,16 +100,18 @@ Future<void> showSettingsSheet(BuildContext context) {
                   children: [
                     RamzLogo(size: 28),
                     SizedBox(width: 10),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('رَمز · الإصدار ١٫٠',
-                            style: TextStyle(color: AppColors.mut)),
-                        SizedBox(height: 2),
-                        Text('المطوّر: Alhasan Farag',
-                            style: TextStyle(
-                                color: AppColors.mut, fontSize: 12)),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('رَمز · الإصدار ١٫٠',
+                              style: TextStyle(color: AppColors.mut)),
+                          SizedBox(height: 2),
+                          Text('المطوّر: Alhasan Farag',
+                              style: TextStyle(
+                                  color: AppColors.mut, fontSize: 12)),
+                        ],
+                      ),
                     ),
                   ],
                 ),
