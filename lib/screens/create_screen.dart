@@ -801,7 +801,7 @@ class _CreateScreenState extends State<CreateScreen> {
           crossAxisCount: 2,
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          mainAxisExtent: 64,
+          mainAxisExtent: 58,
         ),
         itemCount: _types.length,
         itemBuilder: (_, i) => _typeTile(_types[i]),

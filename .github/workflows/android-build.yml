@@ -5,7 +5,7 @@ name: Android build check
 on:
   workflow_dispatch:
   push:
-    branches: [v1.1, main]
+    branches: [v1.1, v1.2, main]
     paths-ignore:
       - '**.md'
 

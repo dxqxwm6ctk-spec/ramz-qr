@@ -10,6 +10,8 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_sheet.dart';
 import '../widgets/link_guard.dart';
+import 'attendance_screen.dart';
+import 'bulk_create_screen.dart';
 import 'create_screen.dart';
 import 'history_screen.dart';
 import 'nav.dart';
@@ -17,6 +19,7 @@ import 'poster_studio_screen.dart';
 import 'qr_info_screen.dart';
 import 'scan_screen.dart';
 import 'settings_sheet.dart';
+import 'treasure_hunt_screen.dart';
 
 /// تبويب الأدوات: كل خصائص رَمز مرتبة بأقسام.
 class ToolsScreen extends StatelessWidget {
@@ -147,6 +150,7 @@ class ToolsScreen extends StatelessWidget {
               QrType.social,
               QrType.wifi,
               QrType.contact,
+              QrType.secret,
             ])
               _Tool(
                 icon: t.icon,
@@ -155,6 +159,32 @@ class ToolsScreen extends StatelessWidget {
                 subtitle: _typeHint(t),
                 onTap: () => _push(context, CreateScreen(startType: t)),
               ),
+          ]),
+          _section(tr('للفعاليات والمشاريع', 'Events & projects'), [
+            _Tool(
+              icon: Icons.grid_view_rounded,
+              color: Color(0xFF5B8DEF),
+              title: tr('إنشاء بالجملة', 'Bulk create'),
+              subtitle: tr('رمز لكل سطر من إكسل، بورقة للطباعة',
+                  'A code per Excel row, on a printable sheet'),
+              onTap: () => _push(context, const BulkCreateScreen()),
+            ),
+            _Tool(
+              icon: Icons.how_to_reg_outlined,
+              color: Color(0xFF3FAE6A),
+              title: tr('الحضور', 'Attendance'),
+              subtitle: tr('تذاكر للضيوف ومسح عالباب',
+                  'Guest tickets and door check-in'),
+              onTap: () => _push(context, const AttendanceScreen()),
+            ),
+            _Tool(
+              icon: Icons.emoji_events_outlined,
+              color: Color(0xFFF2A93B),
+              title: tr('لعبة الكنز', 'Treasure hunt'),
+              subtitle: tr('ألغاز ورموز مخبّاة للأولاد',
+                  'Hidden riddles and codes for kids'),
+              onTap: () => _push(context, const TreasureHuntScreen()),
+            ),
           ]),
           _section(tr('التنظيم', 'Organize'), [
             _Tool(
@@ -247,6 +277,7 @@ class ToolsScreen extends StatelessWidget {
         QrType.social => Color(0xFFB06AE0),
         QrType.wifi => Color(0xFF29B6A6),
         QrType.contact => Color(0xFFF2A93B),
+        QrType.secret => Color(0xFF8C7CF0),
         _ => AppColors.accent,
       };
 
@@ -260,6 +291,8 @@ class ToolsScreen extends StatelessWidget {
         QrType.wifi =>
           tr('الضيوف بيتصلوا بدون كلمة سر', 'Guests join without typing'),
         QrType.contact => tr('رقمك بيتحفظ فورًا', 'Saves your number'),
+        QrType.secret =>
+          tr('بتنفتح بس برَمز وبكلمة سر', 'Opens only in Ramz, with a password'),
         _ => '',
       };
 

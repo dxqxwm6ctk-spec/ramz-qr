@@ -4,4 +4,6 @@
     <string name="scan_widget_name">امسح رمز</string>
     <string name="scan_widget_label">امسح</string>
     <string name="scan_widget_description">يفتح رَمز على الكاميرا مباشرة حتى تمسح رمز.</string>
+    <!-- مربّع الإعدادات السريعة -->
+    <string name="scan_tile_label">امسح QR</string>
 </resources>

@@ -261,7 +261,9 @@ List<Guest> guestsFromLines(String text, {Set<String> usedIds = const {}}) {
   for (final line in text.split(RegExp(r'[\r\n]+'))) {
     final l = line.trim();
     if (l.isEmpty) continue;
-    final m = RegExp(r'^(.*?)[,،;\t]\s*([+\d][\d\s\-]{5,})$').firstMatch(l);
+    // الرقم ممكن يكون بأرقام إنجليزية أو عربية (٠٧٩…).
+    final m =
+        RegExp(r'^(.*?)[,،;\t]\s*([+\d٠-٩][\d٠-٩\s\-]{5,})$').firstMatch(l);
     out.add(Guest(
       ticketId: _uniqueId(used),
       name: (m?.group(1) ?? l).trim(),

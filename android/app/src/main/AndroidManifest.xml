@@ -7,6 +7,11 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
+    <!-- قفل السجل بالبصمة (local_auth) -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- "اتصل بالشبكة" من رمز واي فاي (اقتراح شبكة أو addNetwork بالأجهزة القديمة) -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
 
     <application
         android:label="رَمز"
@@ -41,6 +46,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="ramz" />
             </intent-filter>
+            <!-- "افتح في رَمز": صورة أو لقطة شاشة مشاركة من تطبيق ثاني. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
             <!-- التطبيق ما فيه routes، فما بدنا فلاتر يحاول يفتح الرابط كـ route. -->
             <meta-data
                 android:name="flutter_deeplinking_enabled"
@@ -58,6 +69,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/scan_widget_info" />
         </receiver>
+        <!-- مربّع "امسح QR" بالإعدادات السريعة -->
+        <service
+            android:name=".ScanTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_scan_viewfinder"
+            android:label="@string/scan_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

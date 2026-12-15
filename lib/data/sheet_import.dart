@@ -192,7 +192,9 @@ String _cp1256(Uint8List b) {
 String guessDelimiter(String text) {
   final counts = {',': 0, ';': 0, '\t': 0};
   var quoted = false;
-  for (final ch in text.split('')) {
+  // نمشي حرف حرف بدون ما نقسم كل الملف (الملفات الكبيرة بتصير بطيئة).
+  for (var i = 0; i < text.length; i++) {
+    final ch = text[i];
     if (ch == '"') quoted = !quoted;
     if (!quoted && (ch == '\n' || ch == '\r')) break;
     if (!quoted && counts.containsKey(ch)) counts[ch] = counts[ch]! + 1;

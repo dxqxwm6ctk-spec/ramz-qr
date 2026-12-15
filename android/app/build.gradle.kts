@@ -48,3 +48,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // ثيم AppCompat اللي بيحتاجه local_auth (بصمة الوجه/الإصبع).
+    implementation("androidx.appcompat:appcompat:1.7.0")
+}

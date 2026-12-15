@@ -22,6 +22,7 @@ import '../widgets/folder_sheet.dart';
 import '../widgets/link_guard.dart';
 import '../widgets/qr_view.dart';
 import '../widgets/special_cards.dart';
+import '../widgets/wifi_join_button.dart';
 import 'create_screen.dart';
 import 'poster_studio_screen.dart';
 
@@ -571,6 +572,10 @@ class _ResultScreenState extends State<ResultScreen> {
         (uri.scheme == 'http' || uri.scheme == 'https') &&
         item.type != QrType.whatsapp;
     final report = isWeb ? checkLink(uri.toString()) : null;
+    // رمز واي فاي ممسوح: زر "اتصل بالشبكة".
+    final wifiJoin = scanned && item.type == QrType.wifi
+        ? WifiJoinButton.fromQrData(item.data)
+        : null;
 
     // الإجراء الرئيسي: للممسوح "فتح/اتصال…"، للمُنشأ "مشاركة".
     final primary = scanned ? action : null;
@@ -672,6 +677,11 @@ class _ResultScreenState extends State<ResultScreen> {
                     Padding(
                       padding: EdgeInsets.fromLTRB(20, 14, 20, 0),
                       child: LinkReportCard(report: report),
+                    ),
+                  if (wifiJoin != null)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(20, 14, 20, 0),
+                      child: wifiJoin,
                     ),
                   if (parsed.payment != null)
                     Padding(
