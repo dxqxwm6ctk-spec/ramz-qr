@@ -29,6 +29,14 @@ const kCaptionPresets = <String>[
   'مفاجأة! امسحها',
   'امسحه… تعبنا واحنا شايلينه',
   'عندي سر… بس لا تحكي لحدا',
+  'خطوة صغيرة… امسحها',
+  'البطل وصل… امسح!',
+  'اصطدت إشي حلو… امسحه',
+  'امسحه قبل ما يطير',
+  'لا تصحّيها… بس امسحه',
+  'شوي شوي… بس امسحه',
+  'امسحه بحب',
+  'امسحه قبل ما يذوب',
   'تابعنا',
   'شكرًا لك',
   'Scan it for a surprise',
@@ -162,6 +170,30 @@ enum PosterScene {
 
   /// الرمز داخل فقاعة سر.
   charWhisper,
+
+  /// رائد فضاء والرمز هو العلم.
+  charSpace,
+
+  /// بطل خارق رافع الرمز.
+  charHero,
+
+  /// صياد طلّع الرمز بالصنارة.
+  charFishing,
+
+  /// الرمز طاير ببالونات.
+  charBalloons,
+
+  /// قطة نايمة فوق الرمز.
+  charSleepy,
+
+  /// سلحفاة شايلة الرمز.
+  charTurtle,
+
+  /// قلب بيحضن الرمز.
+  charHeart,
+
+  /// بطريق بالثلج.
+  charPenguin,
 }
 
 /// ألوان قالب.
@@ -733,6 +765,103 @@ const List<PosterTemplate> kPosterTemplates = [
     palettes: PosterPalettes.toon,
     captionAr: 'عندي سر… بس لا تحكي لحدا',
     captionEn: "I've got a secret… don't tell",
+  ),
+
+  PosterTemplate(
+    id: 'char_space',
+    nameAr: 'رائد الفضاء',
+    nameEn: 'Astronaut',
+    category: PosterCategory.characters,
+    scene: PosterScene.charSpace,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [PosterPalettes.night, PosterPalettes.navy, PosterPalettes.grape, PosterPalettes.paper, PosterPalettes.sky],
+    captionAr: 'خطوة صغيرة… امسحها',
+    captionEn: 'One small step… scan it',
+  ),
+  PosterTemplate(
+    id: 'char_hero',
+    nameAr: 'البطل',
+    nameEn: 'Hero',
+    category: PosterCategory.characters,
+    scene: PosterScene.charHero,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'البطل وصل… امسح!',
+    captionEn: 'Hero is here… scan!',
+  ),
+  PosterTemplate(
+    id: 'char_fishing',
+    nameAr: 'الصياد',
+    nameEn: 'Fishing',
+    category: PosterCategory.characters,
+    scene: PosterScene.charFishing,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [PosterPalettes.sky, PosterPalettes.paper, PosterPalettes.cream, PosterPalettes.mint, PosterPalettes.lemon, PosterPalettes.navy],
+    captionAr: 'اصطدت إشي حلو… امسحه',
+    captionEn: 'Caught something good… scan it',
+  ),
+  PosterTemplate(
+    id: 'char_balloons',
+    nameAr: 'البالونات',
+    nameEn: 'Balloons',
+    category: PosterCategory.characters,
+    scene: PosterScene.charBalloons,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'امسحه قبل ما يطير',
+    captionEn: 'Scan it before it flies away',
+  ),
+  PosterTemplate(
+    id: 'char_sleepy',
+    nameAr: 'القطة النايمة',
+    nameEn: 'Sleepy cat',
+    category: PosterCategory.characters,
+    scene: PosterScene.charSleepy,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'لا تصحّيها… بس امسحه',
+    captionEn: 'Don\'t wake her… just scan',
+  ),
+  PosterTemplate(
+    id: 'char_turtle',
+    nameAr: 'السلحفاة',
+    nameEn: 'Turtle',
+    category: PosterCategory.characters,
+    scene: PosterScene.charTurtle,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'شوي شوي… بس امسحه',
+    captionEn: 'Slowly… but scan it',
+  ),
+  PosterTemplate(
+    id: 'char_heart',
+    nameAr: 'القلب',
+    nameEn: 'Heart',
+    category: PosterCategory.characters,
+    scene: PosterScene.charHeart,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [PosterPalettes.pink, PosterPalettes.paper, PosterPalettes.cream, PosterPalettes.lavender, PosterPalettes.night, PosterPalettes.grape],
+    captionAr: 'امسحه بحب',
+    captionEn: 'Scan it with love',
+  ),
+  PosterTemplate(
+    id: 'char_penguin',
+    nameAr: 'البطريق',
+    nameEn: 'Penguin',
+    category: PosterCategory.characters,
+    scene: PosterScene.charPenguin,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [PosterPalettes.sky, PosterPalettes.paper, PosterPalettes.lavender, PosterPalettes.navy, PosterPalettes.mint],
+    captionAr: 'امسحه قبل ما يذوب',
+    captionEn: 'Scan it before it melts',
   ),
 
   // ---------- فضول ----------

@@ -156,6 +156,22 @@ void paintPoster(
       _charDuo(x);
     case PosterScene.charWhisper:
       _charWhisper(x);
+    case PosterScene.charSpace:
+      _charSpace(x);
+    case PosterScene.charHero:
+      _charHero(x);
+    case PosterScene.charFishing:
+      _charFishing(x);
+    case PosterScene.charBalloons:
+      _charBalloons(x);
+    case PosterScene.charSleepy:
+      _charSleepy(x);
+    case PosterScene.charTurtle:
+      _charTurtle(x);
+    case PosterScene.charHeart:
+      _charHeart(x);
+    case PosterScene.charPenguin:
+      _charPenguin(x);
   }
 }
 

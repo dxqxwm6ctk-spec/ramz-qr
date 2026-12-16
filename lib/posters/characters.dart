@@ -1408,3 +1408,525 @@ void _charWhisper(_Ctx x) {
   x.text('ش ش ش…', Rect.fromLTWH(box.left, box.top - 9 * u, bw, 7 * u),
       maxSize: 4.5 * u, maxLines: 1, color: x.pal.text.withValues(alpha: .7));
 }
+
+// ======================= الدفعة الثالثة =======================
+
+const _kTurtle = Color(0xFF7BC67E);
+const _kTurtleDark = Color(0xFF4E9A56);
+const _kHeart = Color(0xFFFF7A9C);
+const _kOrange = Color(0xFFFFA62B);
+const _kMoon = Color(0xFFDCE0E8);
+const _kWater = Color(0xFF8FD3F4);
+
+Path _heartShape(Rect r) {
+  final w = r.width, h = r.height;
+  Offset p(double x, double y) => Offset(r.left + x * w, r.top + y * h);
+  return Path()
+    ..moveTo(p(0.5, 0.25).dx, p(0.5, 0.25).dy)
+    ..cubicTo(p(0.5, 0.05).dx, p(0.5, 0.05).dy, p(0.25, -0.02).dx, p(0.25, -0.02).dy,
+        p(0.1, 0.12).dx, p(0.1, 0.12).dy)
+    ..cubicTo(p(-0.08, 0.3).dx, p(-0.08, 0.3).dy, p(0.05, 0.6).dx, p(0.05, 0.6).dy,
+        p(0.5, 1.0).dx, p(0.5, 1.0).dy)
+    ..cubicTo(p(0.95, 0.6).dx, p(0.95, 0.6).dy, p(1.08, 0.3).dx, p(1.08, 0.3).dy,
+        p(0.9, 0.12).dx, p(0.9, 0.12).dy)
+    ..cubicTo(p(0.75, -0.02).dx, p(0.75, -0.02).dy, p(0.5, 0.05).dx, p(0.5, 0.05).dy,
+        p(0.5, 0.25).dx, p(0.5, 0.25).dy)
+    ..close();
+}
+
+/// وجه بسيط (عيون نقط وابتسامة وخدود) حوالين [c] بعرض [w].
+void _cuteFace(_Toon t, Offset c, double w, {bool sleepy = false}) {
+  for (final s in [-1.0, 1.0]) {
+    final e = c + Offset(s * w * 0.22, 0);
+    if (sleepy) {
+      t.stroke(Path()
+        ..moveTo(e.dx - w * 0.08, e.dy)
+        ..quadraticBezierTo(e.dx, e.dy + w * 0.07, e.dx + w * 0.08, e.dy), w: t.lw);
+    } else {
+      t.dot(e, w * 0.055);
+      t.dot(e + Offset(w * 0.018, -w * 0.02), w * 0.018, Colors.white);
+    }
+    t.fill(
+        Path()
+          ..addOval(Rect.fromCenter(
+              center: e + Offset(s * w * 0.08, w * 0.1), width: w * 0.16, height: w * 0.07)),
+        _kBlush.withValues(alpha: .6));
+  }
+  t.stroke(Path()
+    ..moveTo(c.dx - w * 0.07, c.dy + w * 0.08)
+    ..quadraticBezierTo(c.dx, c.dy + w * 0.15, c.dx + w * 0.07, c.dy + w * 0.08), w: t.lw);
+}
+
+/// ١٦) رائد فضاء على القمر، والرمز هو العلم.
+void _charSpace(_Ctx x) {
+  final u = x.u;
+  final story = x.aspect > 1.6;
+  final rnd = math.Random(7);
+  for (var i = 0; i < 40; i++) {
+    x.c.drawCircle(Offset(rnd.nextDouble() * x.w, rnd.nextDouble() * x.h * 0.8),
+        u * (0.2 + rnd.nextDouble() * 0.45), Paint()..color = x.pal.text.withValues(alpha: .35));
+  }
+  final cap = _topCaption(x);
+  final g = x.h - (story ? 30 * u : 18 * u);
+  // سطح القمر.
+  final moon = Path()
+    ..moveTo(-2 * u, g + 4 * u)
+    ..quadraticBezierTo(50 * u, g - 6 * u, x.w + 2 * u, g + 4 * u)
+    ..lineTo(x.w + 2 * u, x.h + 2 * u)
+    ..lineTo(-2 * u, x.h + 2 * u)
+    ..close();
+  final t = _toon(x);
+  t.shape(moon, _kMoon);
+  for (final (cx, cy, w) in [(20.0, 8.0, 12.0), (64.0, 10.0, 16.0), (86.0, 6.0, 8.0)]) {
+    t.shape(
+        Path()
+          ..addOval(Rect.fromCenter(center: Offset(cx * u, g + cy * u), width: w * u, height: w * u * 0.35)),
+        const Color(0xFFC4C9D4),
+        w: t.lw * 0.6);
+  }
+  final poleX = 50 * u;
+  final s = math.min(story ? 46 * u : 40 * u, (g - cap.bottom) * 0.62);
+  final flagTop = cap.bottom + (story ? 8 * u : 3 * u);
+  t.tube(_armPath(Offset(poleX, g - 1 * u), Offset(poleX, flagTop - 2 * u), bend: 0), u * 0.9,
+      const Color(0xFFB8BEC9));
+  t.shape(Path()..addOval(Rect.fromCircle(center: Offset(poleX, flagTop - 2.5 * u), radius: 1.4 * u)),
+      x.pal.accent2);
+  // العلم = الرمز، مع موجة خفيفة.
+  final plate = Rect.fromLTWH(poleX + 0.8 * u, flagTop, s, s);
+  x.codePlate(plate, radius: 0.04);
+  // رائد الفضاء.
+  final bh = math.min(g - flagTop, story ? 70 * u : 56 * u);
+  final bw = bh * 0.62;
+  final box = Rect.fromLTWH(poleX - bw - 3 * u, g + 2 * u - bh, bw, bh);
+  final bean = _drawBean(t, box, x.pal.charFill, face: _Face.grin);
+  final hand = Offset(poleX, box.top + bh * 0.45);
+  t.tube(_armPath(bean.shoulderR, hand, bend: 0.1), bean.armW, x.pal.charFill);
+  _mitten(t, hand, bean.handR, x.pal.charFill);
+  final hand2 = Offset(box.left - bw * 0.05, box.top + bh * 0.12);
+  t.tube(_armPath(bean.shoulderL, hand2, bend: -0.2), bean.armW, x.pal.charFill);
+  _mitten(t, hand2, bean.handR, x.pal.charFill);
+  // الخوذة.
+  final hc = Offset(box.center.dx, box.top + bh * 0.2);
+  final hr = bw * 0.56;
+  x.c.drawCircle(hc, hr, Paint()..color = const Color(0xFFBFE6FF).withValues(alpha: .35));
+  x.c.drawArc(Rect.fromCircle(center: hc, radius: hr * 0.78), -2.7, 1.0, false,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = hr * 0.1
+        ..strokeCap = StrokeCap.round);
+  x.c.drawCircle(
+      hc,
+      hr,
+      Paint()
+        ..color = x.pal.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = t.lw);
+  x.sparkles([Offset(plate.right - 3 * u, plate.bottom + 6 * u), Offset(12 * u, cap.bottom + 8 * u)],
+      2.4 * u);
+}
+
+/// ١٧) بطل خارق برداء وقناع رافع الرمز.
+void _charHero(_Ctx x) {
+  final u = x.u;
+  final cap = _topCaption(x);
+  final story = x.aspect > 1.6;
+  final s = story ? 48 * u : x.aspect > 1.2 ? 42 * u : 36 * u;
+  final plate = Rect.fromLTWH(94 * u - s, cap.bottom + (story ? 6 * u : 2 * u), s, s);
+  final bh = math.min(x.h * 0.6, story ? 86 * u : 64 * u);
+  final bw = bh * 0.62;
+  final box = Rect.fromLTWH(14 * u, x.h - bh - 1 * u, bw, bh);
+  final b = _Box(box);
+  final t = _toon(x);
+  _floorShadow(x, Offset(box.center.dx, box.bottom - 0.5 * u), bw * 1.2);
+  final capeCol = x.pal.accent == x.pal.ink ? const Color(0xFFE63946) : x.pal.accent;
+  // الرداء طاير لورا.
+  final cape = Path()
+    ..moveTo(b.p(0.22, 0.42).dx, b.p(0.22, 0.42).dy)
+    ..quadraticBezierTo(b.p(-0.3, 0.6).dx, b.p(-0.3, 0.6).dy, b.p(-0.35, 0.95).dx, b.p(-0.35, 0.95).dy)
+    ..quadraticBezierTo(b.p(-0.1, 0.86).dx, b.p(-0.1, 0.86).dy, b.p(0.1, 0.92).dx, b.p(0.1, 0.92).dy)
+    ..quadraticBezierTo(b.p(0.35, 0.7).dx, b.p(0.35, 0.7).dy, b.p(0.78, 0.42).dx, b.p(0.78, 0.42).dy)
+    ..close();
+  t.shape(cape, capeCol);
+  final bean = _drawBean(t, box, x.pal.charFill, face: _Face.grin);
+  // القناع.
+  final mask = Path()
+    ..addRRect(RRect.fromRectAndRadius(
+        Rect.fromPoints(b.p(0.2, 0.19), b.p(0.8, 0.28)), Radius.circular(b.sx(0.08))));
+  t.shape(mask, capeCol, w: t.lw * 0.8);
+  for (final xx in [0.38, 0.62]) {
+    t.shape(b.oval(xx, 0.235, 0.12, 0.05), Colors.white, w: t.lw * 0.6);
+    t.dot(b.p(xx, 0.236), b.sx(0.018));
+  }
+  // شعار نجمة على الصدر.
+  t.shape(b.oval(0.5, 0.62, 0.26, 0.17), x.pal.accent2, w: t.lw * 0.8);
+  if (!t.solid) {
+    drawStar(x.c, b.p(0.5, 0.62), b.sx(0.075), Colors.white, x.pal.ink, t.lw * 0.6);
+  }
+  final hand = Offset(plate.left + s * 0.15, plate.bottom - s * 0.02);
+  t.tube(_armPath(bean.shoulderR, hand, bend: 0.1), bean.armW, x.pal.charFill);
+  x.codePlate(plate, radius: 0.08);
+  _mitten(t, hand, bean.handR, x.pal.charFill);
+  final hand2 = Offset(box.left + bw * 0.04, box.top + bh * 0.62);
+  t.tube(_armPath(bean.shoulderL, hand2, bend: -0.5), bean.armW, x.pal.charFill);
+  _mitten(t, hand2, bean.handR * 0.9, x.pal.charFill);
+  // خطوط قوة حوالين الرمز.
+  final sp = Paint()
+    ..color = x.decoLine
+    ..strokeWidth = u * 0.8
+    ..strokeCap = StrokeCap.round;
+  for (final a in [-2.6, -2.0, -1.4, -0.6, 0.0]) {
+    final d = Offset(math.cos(a), math.sin(a));
+    x.c.drawLine(plate.center + d * s * 0.66, plate.center + d * s * 0.8, sp);
+  }
+}
+
+/// ١٨) صياد طلّع الرمز بالصنارة.
+void _charFishing(_Ctx x) {
+  final u = x.u;
+  final cap = _topCaption(x);
+  final story = x.aspect > 1.6;
+  final water = x.h - (story ? 22 * u : 14 * u);
+  final t = _toon(x);
+  // المي.
+  final wp = Path()..moveTo(-2 * u, water);
+  for (var xx = -2.0; xx < 104; xx += 8) {
+    wp.quadraticBezierTo((xx + 2) * u, water - 2 * u, (xx + 4) * u, water);
+    wp.quadraticBezierTo((xx + 6) * u, water + 2 * u, (xx + 8) * u, water);
+  }
+  wp
+    ..lineTo(x.w + 2 * u, x.h + 2 * u)
+    ..lineTo(-2 * u, x.h + 2 * u)
+    ..close();
+  t.shape(wp, _kWater);
+  // الرصيف الخشبي.
+  final dock = Rect.fromLTWH(-2 * u, water - 3 * u, 44 * u, 5 * u);
+  t.shape(Path()..addRRect(RRect.fromRectAndRadius(dock, Radius.circular(1 * u))), _kWood);
+  for (final xx in [10.0, 30.0]) {
+    t.tube(_armPath(Offset(xx * u, dock.bottom), Offset(xx * u, x.h + 2 * u), bend: 0), 2 * u, _kWood);
+  }
+  final bh = math.min(water - cap.bottom - 6 * u, story ? 76 * u : 54 * u);
+  final bw = bh * 0.62;
+  final box = Rect.fromLTWH(6 * u, dock.top - bh + 1 * u, bw, bh);
+  final bean = _drawBean(t, box, x.pal.charFill, face: _Face.grin);
+  // الصنارة.
+  final hand = Offset(box.right + bw * 0.02, box.top + bh * 0.5);
+  final tip = Offset(54 * u, cap.bottom + 2 * u);
+  final s = math.min(story ? 40 * u : 37 * u, (water - tip.dy) * 0.62);
+  final plate = Rect.fromLTWH(96 * u - s, tip.dy + 10 * u, s, s);
+  x.c.drawPath(
+      Path()
+        ..moveTo(tip.dx, tip.dy)
+        ..quadraticBezierTo(plate.center.dx - 4 * u, tip.dy + 2 * u, plate.center.dx, plate.top),
+      Paint()
+        ..color = x.pal.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = u * 0.4);
+  // الصنّارة (الخطاف) فوق البطاقة.
+  x.c.drawArc(Rect.fromCircle(center: Offset(plate.center.dx, plate.top - 1.2 * u), radius: 1.2 * u),
+      0, math.pi, false,
+      Paint()
+        ..color = x.pal.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = u * 0.5);
+  t.tube(_armPath(hand - Offset(bw * 0.1, -bw * 0.05), tip, bend: 0.06), u * 0.9, _kHatBrown);
+  t.tube(_armPath(bean.shoulderR, hand, bend: 0.2), bean.armW, x.pal.charFill);
+  _mitten(t, hand, bean.handR, x.pal.charFill);
+  x.c.save();
+  x.c.translate(plate.center.dx, plate.top);
+  x.c.rotate(-0.06);
+  x.codePlate(Rect.fromLTWH(-s / 2, 0, s, s), radius: 0.08);
+  x.c.restore();
+  // قطرات مي نازلة من الرمز.
+  for (final (dx, dy) in [(0.15, 1.08), (0.5, 1.12), (0.8, 1.06)]) {
+    final at = Offset(plate.left + s * dx, plate.top + s * dy);
+    final r = u * 1.0;
+    final drop = Path()
+      ..moveTo(at.dx, at.dy - r * 1.8)
+      ..quadraticBezierTo(at.dx + r * 1.1, at.dy, at.dx, at.dy + r)
+      ..quadraticBezierTo(at.dx - r * 1.1, at.dy, at.dx, at.dy - r * 1.8)
+      ..close();
+    t.fill(drop, _kWater);
+    t.stroke(drop, w: t.lw * 0.6);
+  }
+  final hand2 = Offset(box.left + bw * 0.02, box.top + bh * 0.66);
+  t.tube(_armPath(bean.shoulderL, hand2, bend: -0.5), bean.armW, x.pal.charFill);
+  _mitten(t, hand2, bean.handR * 0.9, x.pal.charFill);
+}
+
+/// ١٩) الرمز طاير ببالونات وحدا ماسكه بخيط.
+void _charBalloons(_Ctx x) {
+  final u = x.u;
+  final cap = _topCaption(x);
+  final story = x.aspect > 1.6;
+  final s = story ? 46 * u : x.aspect > 1.2 ? 40 * u : 34 * u;
+  final br = story ? 8 * u : 6.5 * u;
+  final plate = Rect.fromLTWH(92 * u - s, cap.bottom + br * 2.6 + 2 * u, s, s);
+  final t = _toon(x);
+  final cols = [x.pal.accent == x.pal.ink ? const Color(0xFFFF6B4A) : x.pal.accent,
+    x.pal.accent2, const Color(0xFF4CC9F0)];
+  final balloons = [
+    Offset(plate.left + s * 0.1, plate.top - br * 2.1),
+    Offset(plate.center.dx, plate.top - br * 2.6),
+    Offset(plate.right - s * 0.1, plate.top - br * 2.0),
+  ];
+  final str = Paint()
+    ..color = x.pal.ink
+    ..strokeWidth = u * 0.35
+    ..style = PaintingStyle.stroke;
+  for (final (i, bc) in balloons.indexed) {
+    final anchor = Offset(plate.left + s * (0.2 + i * 0.3), plate.top);
+    x.c.drawPath(
+        Path()
+          ..moveTo(bc.dx, bc.dy + br * 1.2)
+          ..quadraticBezierTo(bc.dx + 1.5 * u, (bc.dy + anchor.dy) / 2, anchor.dx, anchor.dy),
+        str);
+  }
+  for (final (i, bc) in balloons.indexed) {
+    t.shape(Path()..addOval(Rect.fromCenter(center: bc, width: br * 1.8, height: br * 2.3)), cols[i]);
+    t.dot(bc + Offset(-br * 0.35, -br * 0.45), br * 0.18, Colors.white.withValues(alpha: .8));
+    final knot = Path()
+      ..moveTo(bc.dx, bc.dy + br * 1.1)
+      ..lineTo(bc.dx - br * 0.18, bc.dy + br * 1.35)
+      ..lineTo(bc.dx + br * 0.18, bc.dy + br * 1.35)
+      ..close();
+    t.shape(knot, cols[i], w: t.lw * 0.6);
+  }
+  x.c.save();
+  x.c.translate(plate.center.dx, plate.center.dy);
+  x.c.rotate(0.05);
+  x.codePlate(Rect.fromCenter(center: Offset.zero, width: s, height: s), radius: 0.08);
+  x.c.restore();
+  final bh = math.min(x.h - plate.bottom + s * 0.3, story ? 80 * u : 60 * u);
+  final bw = bh * 0.62;
+  final box = Rect.fromLTWH(6 * u, x.h - bh - 1 * u, bw, bh);
+  _floorShadow(x, Offset(box.center.dx, box.bottom - 0.5 * u), bw * 0.9);
+  final bean = _drawBean(t, box, x.pal.charFill, face: _Face.shock);
+  final hand = Offset(box.right + bw * 0.08, box.top + bh * 0.15);
+  x.c.drawPath(
+      Path()
+        ..moveTo(hand.dx, hand.dy)
+        ..quadraticBezierTo((hand.dx + plate.left) / 2, plate.bottom + 10 * u,
+            plate.left + s * 0.15, plate.bottom),
+      str);
+  t.tube(_armPath(bean.shoulderR, hand, bend: 0.1), bean.armW, x.pal.charFill);
+  _mitten(t, hand, bean.handR, x.pal.charFill);
+  final hand2 = Offset(box.left - bw * 0.05, box.top + bh * 0.3);
+  t.tube(_armPath(bean.shoulderL, hand2, bend: -0.2), bean.armW, x.pal.charFill);
+  _mitten(t, hand2, bean.handR, x.pal.charFill);
+}
+
+/// ٢٠) قطة نايمة فوق الرمز.
+void _charSleepy(_Ctx x) {
+  final u = x.u;
+  final cap = _topCaption(x);
+  final story = x.aspect > 1.6;
+  final avail = x.h - cap.bottom - 4 * u;
+  final s = math.min(story ? 62 * u : 54 * u, avail * 0.66);
+  final plate = Rect.fromLTWH(50 * u - s / 2, x.h - 4 * u - s - (story ? 10 * u : 0), s, s);
+  x.codePlate(plate, radius: 0.08);
+  final t = _toon(x);
+  final cw = s * 0.9;
+  final ch = cw * 0.42;
+  final body = Rect.fromLTWH(plate.center.dx - cw / 2, plate.top - ch * 0.92, cw, ch);
+  // الذيل نازل على جنب البطاقة.
+  final tail = Path()
+    ..moveTo(body.right - cw * 0.08, body.bottom - ch * 0.3)
+    ..cubicTo(body.right + cw * 0.12, body.bottom - ch * 0.2, body.right + cw * 0.12,
+        body.bottom + ch * 0.6, body.right + cw * 0.02, body.bottom + ch * 0.9);
+  t.tube(tail, cw * 0.06, _kCat);
+  t.shape(Path()..addRRect(RRect.fromRectAndRadius(body, Radius.circular(ch * 0.5))), _kCat,
+      w: t.lw * 1.1);
+  for (final k in [0.45, 0.6, 0.75]) {
+    t.stroke(Path()
+      ..moveTo(body.left + cw * k, body.top + ch * 0.05)
+      ..lineTo(body.left + cw * (k - 0.02), body.top + ch * 0.35), w: t.lw * 1.2, col: _kCatStripe);
+  }
+  // الراس.
+  final hc = Offset(body.left + cw * 0.2, body.top + ch * 0.15);
+  final hr = ch * 0.62;
+  for (final s0 in [-1.0, 1.0]) {
+    final ear = Path()
+      ..moveTo(hc.dx + s0 * hr * 0.35, hc.dy - hr * 0.75)
+      ..lineTo(hc.dx + s0 * hr * 0.85, hc.dy - hr * 1.25)
+      ..lineTo(hc.dx + s0 * hr * 0.9, hc.dy - hr * 0.4)
+      ..close();
+    t.shape(ear, _kCat);
+  }
+  t.shape(Path()..addOval(Rect.fromCenter(center: hc, width: hr * 2.1, height: hr * 1.8)), _kCat,
+      w: t.lw * 1.1);
+  _cuteFace(t, hc + Offset(0, hr * 0.05), hr * 1.6, sleepy: true);
+  // كفوف متدلية على الحافة.
+  for (final k in [0.4, 0.62]) {
+    t.shape(
+        Path()
+          ..addOval(Rect.fromCenter(
+              center: Offset(body.left + cw * k, plate.top + 0.6 * u), width: cw * 0.12, height: cw * 0.08)),
+        _kCat);
+  }
+  // Zzz
+  for (final (i, sz) in [6.0, 4.5, 3.4].indexed) {
+    x.text('Z', Rect.fromCenter(
+            center: Offset(hc.dx - hr * 1.2 - i * 3 * u, hc.dy - hr * 1.4 - i * 4.5 * u),
+            width: sz * u * 1.4, height: sz * u * 1.4),
+        family: kDisplayFont, weight: FontWeight.w400, maxSize: sz * u, maxLines: 1, color: x.decoLine);
+  }
+}
+
+/// ٢١) سلحفاة شايلة الرمز على ظهرها.
+void _charTurtle(_Ctx x) {
+  final u = x.u;
+  final cap = _topCaption(x);
+  final story = x.aspect > 1.6;
+  final floor = x.h - (story ? 12 * u : 5 * u);
+  final s = math.min(story ? 58 * u : 50 * u, (floor - cap.bottom) * 0.62);
+  final plate = Rect.fromLTWH(46 * u - s / 2, floor - s - s * 0.32, s, s);
+  _floorShadow(x, Offset(50 * u, floor), 84 * u);
+  final t = _toon(x);
+  // الإجرين.
+  for (final k in [0.12, 0.38, 0.62, 0.88]) {
+    final top = Offset(plate.left + s * k, plate.bottom + s * 0.08);
+    t.tube(_armPath(top, Offset(top.dx + s * 0.02, floor - s * 0.03), bend: 0), s * 0.11, _kTurtle);
+    t.shape(Path()..addOval(Rect.fromCenter(center: Offset(top.dx + s * 0.03, floor - s * 0.02),
+        width: s * 0.17, height: s * 0.07)), _kTurtle);
+  }
+  // الذيل.
+  t.shape(Path()
+    ..moveTo(plate.left + s * 0.02, plate.bottom + s * 0.05)
+    ..lineTo(plate.left - s * 0.1, plate.bottom + s * 0.12)
+    ..lineTo(plate.left + s * 0.04, plate.bottom + s * 0.15)
+    ..close(), _kTurtle);
+  // الراس.
+  final neck = Offset(plate.right - s * 0.04, plate.bottom - s * 0.02);
+  final head = Offset(plate.right + s * 0.2, plate.bottom - s * 0.2);
+  t.tube(_armPath(neck, head, bend: 0.1), s * 0.14, _kTurtle);
+  t.shape(Path()..addOval(Rect.fromCenter(center: head, width: s * 0.32, height: s * 0.27)), _kTurtle,
+      w: t.lw * 1.1);
+  t.dot(head + Offset(s * 0.04, -s * 0.03), s * 0.025);
+  t.dot(head + Offset(s * 0.05, -s * 0.04), s * 0.009, Colors.white);
+  t.stroke(Path()
+    ..moveTo(head.dx + s * 0.02, head.dy + s * 0.05)
+    ..quadraticBezierTo(head.dx + s * 0.08, head.dy + s * 0.08, head.dx + s * 0.13, head.dy + s * 0.03),
+      w: t.lw);
+  t.fill(Path()..addOval(Rect.fromCenter(center: head + Offset(s * 0.0, s * 0.04),
+      width: s * 0.06, height: s * 0.035)), _kBlush.withValues(alpha: .6));
+  // الصدفة تحت البطاقة.
+  final shell = RRect.fromRectAndRadius(
+      Rect.fromLTWH(plate.left - s * 0.05, plate.top + s * 0.06, s * 1.1, s * 1.04),
+      Radius.circular(s * 0.16));
+  t.shape(Path()..addRRect(shell), _kTurtleDark);
+  x.codePlate(plate, radius: 0.08, shadow: false);
+  // غبرة ورا.
+  for (final (dx, dy, r) in [(-0.18, 1.2, 0.05), (-0.26, 1.24, 0.035)]) {
+    t.shape(Path()..addOval(Rect.fromCircle(center: Offset(plate.left + s * dx, plate.top + s * dy),
+        radius: s * r)), Colors.white, w: t.lw * 0.6);
+  }
+}
+
+/// ٢٢) قلب بيحضن الرمز.
+void _charHeart(_Ctx x) {
+  final u = x.u;
+  final cap = _topCaption(x);
+  final story = x.aspect > 1.6;
+  final avail = x.h - cap.bottom - 3 * u;
+  final hw = math.min(story ? 92 * u : 84 * u, avail * 1.05);
+  final heart = Rect.fromLTWH(50 * u - hw / 2, x.h - 3 * u - hw * 0.95, hw, hw * 0.95);
+  final t = _toon(x);
+  final p = _heartShape(heart);
+  t.shape(p, _kHeart, w: t.lw * 1.15);
+  final face = Offset(heart.center.dx, heart.top + heart.height * 0.3);
+  _cuteFace(t, face, hw * 0.36);
+  final s = hw * 0.42;
+  final plate = Rect.fromLTWH(heart.center.dx - s / 2, heart.top + heart.height * 0.44, s, s);
+  x.codePlate(plate, radius: 0.08);
+  // إيدين حاضنين البطاقة من الجنبين.
+  for (final sd in [-1.0, 1.0]) {
+    final sh = Offset(heart.center.dx + sd * hw * 0.38, heart.top + heart.height * 0.42);
+    final hand = Offset(heart.center.dx + sd * s * 0.5, plate.center.dy + s * 0.05);
+    t.tube(_armPath(sh, hand, bend: sd * 0.2), hw * 0.05, _kHeart);
+    _mitten(t, hand, hw * 0.045, _kHeart);
+  }
+  for (final (dx, dy, r) in [(0.08, 0.12, 3.0), (0.92, 0.18, 2.4), (0.04, 0.55, 2.0)]) {
+    drawHeart(x.c, Offset(heart.left + hw * dx, heart.top + hw * dy), r * u, _kHeart, x.pal.ink, x.lw * 0.6);
+  }
+}
+
+/// ٢٣) بطريق بالثلج جنب الرمز.
+void _charPenguin(_Ctx x) {
+  final u = x.u;
+  final cap = _topCaption(x);
+  final story = x.aspect > 1.6;
+  final rnd = math.Random(3);
+  for (var i = 0; i < 30; i++) {
+    final p = Offset(rnd.nextDouble() * x.w, cap.bottom + rnd.nextDouble() * (x.h - cap.bottom));
+    final r = u * (0.4 + rnd.nextDouble() * 0.6);
+    x.c.drawCircle(p, r, Paint()..color = Colors.white);
+    x.c.drawCircle(p, r, Paint()
+      ..color = x.pal.ink.withValues(alpha: .25)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = u * 0.2);
+  }
+  final g = x.h - (story ? 16 * u : 9 * u);
+  final t = _toon(x);
+  final snow = Path()
+    ..moveTo(-2 * u, g)
+    ..quadraticBezierTo(25 * u, g - 4 * u, 50 * u, g)
+    ..quadraticBezierTo(75 * u, g + 3 * u, x.w + 2 * u, g - 2 * u)
+    ..lineTo(x.w + 2 * u, x.h + 2 * u)
+    ..lineTo(-2 * u, x.h + 2 * u)
+    ..close();
+  t.shape(snow, Colors.white);
+  final s = story ? 48 * u : x.aspect > 1.2 ? 44 * u : 38 * u;
+  final plate = Rect.fromLTWH(94 * u - s, g - s - 1 * u, s, s);
+  x.codePlate(plate, radius: 0.08);
+  // البطريق.
+  final ph = math.min(g - cap.bottom - 4 * u, story ? 76 * u : 58 * u);
+  final pw = ph * 0.7;
+  final box = Rect.fromLTWH(plate.left - pw - 2 * u, g - ph + 1 * u, pw, ph);
+  final b = _Box(box);
+  for (final xx in [0.36, 0.64]) {
+    t.shape(b.oval(xx, 0.97, 0.24, 0.07), _kOrange);
+  }
+  final body = b.cubic([
+    0.5, 0.02,
+    0.84, 0.02, 0.92, 0.4, 0.92, 0.62,
+    0.92, 0.86, 0.76, 0.97, 0.5, 0.97,
+    0.24, 0.97, 0.08, 0.86, 0.08, 0.62,
+    0.08, 0.4, 0.16, 0.02, 0.5, 0.02,
+  ]);
+  t.shape(body, const Color(0xFF2B2F36), w: t.lw * 1.15);
+  t.fill(b.oval(0.5, 0.62, 0.62, 0.66), Colors.white);
+  t.fill(b.oval(0.5, 0.25, 0.6, 0.3), Colors.white);
+  for (final xx in [0.38, 0.62]) {
+    t.dot(b.p(xx, 0.23), b.sx(0.04));
+    t.dot(b.p(xx + 0.012, 0.215), b.sx(0.013), Colors.white);
+  }
+  t.shape(b.cubic([
+    0.44, 0.29,
+    0.46, 0.27, 0.54, 0.27, 0.56, 0.29,
+    0.55, 0.32, 0.51, 0.35, 0.5, 0.35,
+    0.49, 0.35, 0.45, 0.32, 0.44, 0.29,
+  ]), _kOrange, w: t.lw * 0.8);
+  for (final xx in [0.27, 0.73]) {
+    t.fill(b.oval(xx, 0.31, 0.1, 0.035), _kBlush.withValues(alpha: .6));
+  }
+  // الشال.
+  final scarfCol = x.pal.accent == x.pal.ink ? const Color(0xFFE63946) : x.pal.accent;
+  t.shape(Path()..addRRect(RRect.fromRectAndRadius(
+      Rect.fromPoints(b.p(0.14, 0.38), b.p(0.86, 0.45)), Radius.circular(b.sx(0.04)))), scarfCol);
+  t.shape(Path()..addRRect(RRect.fromRectAndRadius(
+      Rect.fromPoints(b.p(0.62, 0.41), b.p(0.74, 0.62)), Radius.circular(b.sx(0.03)))), scarfCol);
+  // جناح بيلوّح وجناح على الرمز.
+  final w1 = Path()
+    ..moveTo(b.p(0.12, 0.5).dx, b.p(0.12, 0.5).dy)
+    ..quadraticBezierTo(b.p(-0.15, 0.3).dx, b.p(-0.15, 0.3).dy, b.p(-0.12, 0.18).dx, b.p(-0.12, 0.18).dy)
+    ..quadraticBezierTo(b.p(0.05, 0.3).dx, b.p(0.05, 0.3).dy, b.p(0.16, 0.62).dx, b.p(0.16, 0.62).dy)
+    ..close();
+  t.shape(w1, const Color(0xFF2B2F36));
+  final w2 = Path()
+    ..moveTo(b.p(0.88, 0.5).dx, b.p(0.88, 0.5).dy)
+    ..quadraticBezierTo(b.p(1.05, 0.55).dx, b.p(1.05, 0.55).dy, plate.left + 0.5 * u, b.p(0, 0.66).dy)
+    ..quadraticBezierTo(b.p(1.0, 0.7).dx, b.p(1.0, 0.7).dy, b.p(0.86, 0.66).dx, b.p(0.86, 0.66).dy)
+    ..close();
+  t.shape(w2, const Color(0xFF2B2F36));
+}
