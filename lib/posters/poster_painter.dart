@@ -26,6 +26,7 @@ class PosterPainter extends CustomPainter {
     required this.options,
     this.logo,
     this.codeLogo,
+    this.watermark = false,
   });
 
   final PosterTemplate template;
@@ -38,12 +39,15 @@ class PosterPainter extends CustomPainter {
   /// صورة الشعار اللي بنص الرمز نفسه (من تصميم الرمز).
   final ui.Image? codeLogo;
 
+  /// علامة "صُمّم برَمز" الصغيرة (للنسخة المجانية).
+  final bool watermark;
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     paintPoster(canvas, size, template, item, options,
-        logo: logo, codeLogo: codeLogo);
+        logo: logo, codeLogo: codeLogo, watermark: watermark);
     canvas.restore();
   }
 
@@ -53,7 +57,8 @@ class PosterPainter extends CustomPainter {
       old.item != item ||
       old.options != options ||
       old.logo != logo ||
-      old.codeLogo != codeLogo;
+      old.codeLogo != codeLogo ||
+      old.watermark != watermark;
 }
 
 /// يصدّر البوستر كصورة PNG بالمقاس الكامل (A4 = 2480×3508، ستوري = 1080×1920،
@@ -63,6 +68,7 @@ Future<Uint8List> renderPosterPng(
   QrItem item,
   PosterOptions options, {
   double pixelRatio = 1,
+  bool watermark = false,
 }) async {
   final px = options.size.pixels;
   final w = math.max(1, (px.width * pixelRatio).round());
@@ -84,7 +90,7 @@ Future<Uint8List> renderPosterPng(
   final size = Size(w.toDouble(), h.toDouble());
   canvas.clipRect(Offset.zero & size);
   paintPoster(canvas, size, template, item, options,
-      logo: logo, codeLogo: codeLogo);
+      logo: logo, codeLogo: codeLogo, watermark: watermark);
   final picture = recorder.endRecording();
   final image = await picture.toImage(w, h);
   try {
@@ -98,6 +104,76 @@ Future<Uint8List> renderPosterPng(
 
 /// يرسم البوستر على [canvas].
 void paintPoster(
+  Canvas canvas,
+  Size size,
+  PosterTemplate t,
+  QrItem item,
+  PosterOptions o, {
+  ui.Image? logo,
+  ui.Image? codeLogo,
+  bool watermark = false,
+}) {
+  _paintScene(canvas, size, t, item, o, logo: logo, codeLogo: codeLogo);
+  if (watermark) paintWatermark(canvas, size);
+}
+
+/// علامة صغيرة بالزاوية: "صُمّم برَمز".
+void paintWatermark(Canvas canvas, Size size) {
+  final w = size.width;
+  final fs = math.max(9.0, w * 0.026);
+  final tp = TextPainter(
+    text: TextSpan(
+      text: 'صُمّم برَمز',
+      style: TextStyle(
+        fontFamily: kHandFont,
+        fontSize: fs,
+        fontWeight: FontWeight.w700,
+        color: Color(0xFFF3F5F0),
+        height: 1.2,
+      ),
+    ),
+    textDirection: TextDirection.rtl,
+  )..layout();
+  final logoS = fs * 1.05;
+  final padH = fs * 0.6;
+  final padV = fs * 0.35;
+  final gap = fs * 0.4;
+  final boxW = padH * 2 + logoS + gap + tp.width;
+  final boxH = padV * 2 + math.max(logoS, tp.height);
+  final m = w * 0.03;
+  final r = Rect.fromLTWH(m, size.height - m - boxH, boxW, boxH);
+  canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(boxH / 2)),
+      Paint()..color = Color(0x99000000));
+  // شعار رَمز الصغير: مربع ليموني فيه ٤ مربعات.
+  final lr = Rect.fromLTWH(
+      r.left + padH, r.top + (boxH - logoS) / 2, logoS, logoS);
+  canvas.drawRRect(RRect.fromRectAndRadius(lr, Radius.circular(logoS * 0.3)),
+      Paint()..color = Color(0xFFC8F23C));
+  final pad = logoS * 0.22;
+  final g = logoS * 0.083;
+  final cell = (logoS - pad * 2 - g) / 2;
+  final dark = Paint()..color = Color(0xFF0B0E12);
+  for (var i = 0; i < 4; i++) {
+    final cx = lr.left + pad + (i % 2) * (cell + g);
+    final cy = lr.top + pad + (i ~/ 2) * (cell + g);
+    final cr = RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx, cy, cell, cell), Radius.circular(logoS * 0.055));
+    if (i == 3) {
+      canvas.drawRRect(
+          cr.deflate(logoS * 0.0275),
+          Paint()
+            ..color = Color(0xFF0B0E12)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = logoS * 0.055);
+    } else {
+      canvas.drawRRect(cr, dark);
+    }
+  }
+  tp.paint(canvas,
+      Offset(lr.right + gap, r.top + (boxH - tp.height) / 2));
+}
+
+void _paintScene(
   Canvas canvas,
   Size size,
   PosterTemplate t,

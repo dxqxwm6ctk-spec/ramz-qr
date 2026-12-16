@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../data/history_store.dart';
 import '../data/qr_item.dart';
+import '../data/pro.dart';
+import '../screens/paywall_screen.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import 'common.dart';
@@ -249,6 +251,15 @@ class _FolderFields extends StatelessWidget {
 
 /// يفتح نافذة اختيار المجلد.
 /// يرجّع id المجلد، أو '' لـ "بدون مجلد"، أو null إذا انلغى.
+/// المجاني لحد ٣ مجلدات، والأكثر من برو.
+Future<bool> canAddFolder(BuildContext context) async {
+  if (Pro.instance.isPro ||
+      HistoryStore.instance.folders.length < kFreeFolders) {
+    return true;
+  }
+  return requirePro(context, ProFeature.folders);
+}
+
 Future<String?> pickFolder(BuildContext context, {String? current}) =>
     _sheet<String>(context, (_) => _PickFolderSheet(current: current));
 
@@ -283,6 +294,7 @@ class _PickFolderSheetState extends State<_PickFolderSheet> {
   Future<void> _create() async {
     final name = _name.text.trim();
     if (name.isEmpty) return;
+    if (!await canAddFolder(context) || !mounted) return;
     final f = await HistoryStore.instance.addFolder(name, _color);
     if (mounted) Navigator.of(context).pop(f.id);
   }
@@ -410,6 +422,7 @@ class _FolderFormSheetState extends State<_FolderFormSheet> {
     final old = widget.folder;
     QrFolder result;
     if (old == null) {
+      if (!await canAddFolder(context) || !mounted) return;
       result = await store.addFolder(name, _color);
     } else {
       result = old.copyWith(name: name, color: _color);

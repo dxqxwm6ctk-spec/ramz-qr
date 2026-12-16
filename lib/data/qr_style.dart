@@ -18,6 +18,9 @@ extension QrShapeInfo on QrShape {
 enum EyeShape { square, rounded, circle, leaf }
 
 extension EyeShapeInfo on EyeShape {
+  /// الدائري والورقة من رَمز برو.
+  bool get isPro => this == EyeShape.circle || this == EyeShape.leaf;
+
   String get label => switch (this) {
         EyeShape.square => tr('حاد', 'Sharp'),
         EyeShape.rounded => tr('مدوّر', 'Rounded'),
@@ -111,6 +114,47 @@ class QrStyle {
   }
 
   String? get logoFile => logo.startsWith('file:') ? logo.substring(5) : null;
+
+  bool _isPaletteColors() {
+    for (final p in QrPalette.all) {
+      final f = p.fg.toARGB32(), b = p.bg.toARGB32();
+      final sf = fg.toARGB32(), sb = bg.toARGB32();
+      if ((sf == f && sb == b) || (sf == b && sb == f)) return true;
+    }
+    return false;
+  }
+
+  /// أجزاء التصميم اللي بتحتاج رَمز برو (فاضية = التصميم مجاني).
+  List<String> get proParts => [
+        if (hasLogo) tr('شعار بنص الرمز', 'Logo in the code'),
+        if (fg2 != null) tr('تدرّج لوني', 'Gradient'),
+        if (!_isPaletteColors() || frameColor != null)
+          tr('ألوان مخصّصة', 'Custom colours'),
+        if (eye != null) tr('لون العيون', 'Eye colour'),
+        if (eyeShape.isPro) tr('شكل العيون', 'Eye shape'),
+      ];
+
+  bool get usesPro => proParts.isNotEmpty;
+
+  /// نفس التصميم بدون ميزات برو (للي بدّه يحفظ مجانًا).
+  QrStyle withoutPro() {
+    var f = fg, b = bg;
+    if (!_isPaletteColors()) {
+      final p = bg.computeLuminance() > 0.5
+          ? QrPalette.byId('ink')
+          : QrPalette.byId('lime');
+      f = p.fg;
+      b = p.bg;
+    }
+    return QrStyle(
+      fg: f,
+      bg: b,
+      shape: shape,
+      eyeShape: eyeShape.isPro ? EyeShape.rounded : eyeShape,
+      caption: caption,
+      frame: frame,
+    );
+  }
 
   /// نسبة الارتفاع للعرض للتصميم كامل (مع الإطار).
   double get aspect => switch (frame) {

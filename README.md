@@ -29,8 +29,15 @@
 - اللون "ليموني على أسود" رمز معكوس الألوان؛ أغلب الكاميرات بتقرأه، بس للطباعة الأضمن "أسود على أبيض".
 - قبل النشر على Google Play غيّر `applicationId` في `android/app/build.gradle.kts` وأضف توقيعك الخاص.
 
+## رَمز برو (اشتراك)
+- الشراء عن طريق StoreKit (آيفون) و Google Play Billing (أندرويد) مباشرة، بدون سيرفر ولا تحليلات. الكود في `lib/data/pro.dart` وشاشة الاشتراك في `lib/screens/paywall_screen.dart`.
+- المنتجات (نفس المعرّف بالمتجرين): `com.alhasan.ramz.pro.monthly` شهري ‎$2.99، `com.alhasan.ramz.pro.yearly` سنوي ‎$14.99 مع تجربة ٣ أيام، `com.alhasan.ramz.pro.lifetime` مدى الحياة ‎$29.99 (شراء مرة وحدة).
+- مجاني: المسح، الإنشاء العادي، ٥ قوالب، الرسالة السرية، درع الاحتيال، معاينة رموز الدفع، الكنز لحد ٣ محطات، ٣ مجلدات، استرجاع النسخة الاحتياطية، وإطفاء القفل.
+- برو: كل القوالب، حفظ بدون علامة رَمز، التنسيق الكامل (شعار، تدرّج، ألوان، شكل العيون)، طباعة 300dpi وملف PDF، الإنشاء الجماعي، تصدير/استيراد الحضور، محطات كنز أكثر، تشغيل القفل وحفظ نسخة احتياطية، مجلدات بدون حد.
+- الأسعار بتظهر بالتطبيق بس بعد ما تنعمل المنتجات بـ App Store Connect و Play Console.
+
 ## الحزم المستخدمة
-mobile_scanner (المسح) · qr (توليد الرمز) · shared_preferences (السجل) · share_plus · url_launcher · gal (حفظ بالمعرض) · printing + pdf (طباعة) · google_fonts · path_provider
+mobile_scanner (المسح) · qr (توليد الرمز) · shared_preferences (السجل) · share_plus · url_launcher · gal (حفظ بالمعرض) · printing + pdf (طباعة) · google_fonts · path_provider · in_app_purchase (الاشتراك)
 
 ## iOS عن طريق GitHub Actions
 في ملفين داخل `.github/workflows/`، والاثنين بيشتغلوا على جهاز ماك من GitHub عليه Xcode 27 (الـ runner `xcode-27`) (ما بتحتاج ماك عندك):

@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../data/backup.dart';
 import '../data/history_store.dart';
 import '../data/settings.dart';
+import '../data/pro.dart';
+import 'paywall_screen.dart';
 import '../l10n.dart';
 import '../native/app_lock.dart';
 import '../native/launch_actions.dart';
@@ -50,6 +52,8 @@ class _SettingsBody extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                       color: AppColors.tx)),
               SizedBox(height: 16),
+              ProCard(),
+              SizedBox(height: 18),
               SectionLabel(tr('الشكل', 'Appearance')),
               SizedBox(height: 8),
               Segmented<ThemeMode>(
@@ -257,6 +261,9 @@ class _SettingsBody extends StatelessWidget {
 /// تشغيل أو إطفاء قفل السجل: بالحالتين لازم بصمة ناجحة أولًا.
 Future<void> _toggleLock(BuildContext context, bool on) async {
   final s = AppSettings.instance;
+  // إطفاء القفل دايمًا مسموح، حتى لو انتهى الاشتراك.
+  if (on && !await requirePro(context, ProFeature.lock)) return;
+  if (!context.mounted) return;
   if (on) {
     final available = await AppLock.authenticator.isAvailable();
     if (!available) {
@@ -326,6 +333,9 @@ Future<void> _info(BuildContext context, String title, String body) {
 // ---------- النسخ الاحتياطي ----------
 
 Future<void> _saveBackup(BuildContext context) async {
+  // الاسترجاع بيضل مجاني حتى ما حد يخسر نسخته.
+  if (!await requirePro(context, ProFeature.backup)) return;
+  if (!context.mounted) return;
   if (!await _ensureHistoryUnlocked(context)) return;
   if (!context.mounted) return;
   final box = context.findRenderObject();

@@ -7,6 +7,8 @@ import '../data/attendance_store.dart';
 import '../data/card_image.dart';
 import '../data/sheet_import.dart';
 import '../data/sheet_pdf.dart';
+import '../data/pro.dart';
+import 'paywall_screen.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -412,6 +414,7 @@ class _EventScreenState extends State<EventScreen> {
   }
 
   Future<void> _importFile() async {
+    if (!await requirePro(context, ProFeature.attendance) || !mounted) return;
     final picked = await pickSheet(context);
     if (picked == null || !mounted) return;
     final guests = await showModalBottomSheet<List<Guest>>(
@@ -453,12 +456,14 @@ class _EventScreenState extends State<EventScreen> {
       showToast(context, tr('ما في ضيوف لسا', 'No guests yet'));
       return;
     }
+    final origin = originOf(btn);
+    if (!await requirePro(context, ProFeature.attendance) || !mounted) return;
     final bytes = utf8.encode(attendanceCsv(e));
     await shareBytes(context, bytes,
         fileName:
             '${safeFileName('${tr('حضور', 'attendance')} ${e.name}', 'attendance')}.csv',
         mimeType: 'text/csv',
-        origin: originOf(btn));
+        origin: origin);
   }
 
   Future<void> _shareTicket(Guest g, Rect? origin) async {

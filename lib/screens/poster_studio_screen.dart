@@ -11,6 +11,7 @@ import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/history_store.dart';
+import '../data/pro.dart';
 import '../data/settings.dart';
 import '../data/qr_item.dart';
 import '../l10n.dart';
@@ -19,6 +20,7 @@ import '../posters/poster_templates.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/qr_view.dart';
+import 'paywall_screen.dart';
 
 /// استوديو التصاميم: يحوّل رمز من رموز المستخدم لبوستر أو ملصق أو خلفية.
 class PosterStudioScreen extends StatefulWidget {
@@ -52,10 +54,31 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
     super.initState();
     _item = widget.item;
     _syncFields();
+    Pro.instance.addListener(_onPro);
+  }
+
+  void _onPro() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _pro => Pro.instance.isPro;
+
+  /// قوالب الشخصيات والأفكار كلها برو، إلا القليل المجاني.
+  bool _locked(PosterTemplate t) =>
+      !_pro &&
+      (t.category == PosterCategory.characters ||
+          t.category == PosterCategory.ideas) &&
+      !kFreeTemplateIds.contains(t.id);
+
+  /// قبل الحفظ أو المشاركة أو الطباعة: القالب لازم يكون مفتوح.
+  Future<bool> _unlocked() async {
+    if (!_locked(_t)) return true;
+    return requirePro(context, ProFeature.templates);
   }
 
   @override
   void dispose() {
+    Pro.instance.removeListener(_onPro);
     _caption.dispose();
     _header.dispose();
     _footer.dispose();
@@ -131,12 +154,18 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
     }
   }
 
-  Future<Uint8List> _png() => renderPosterPng(_t, _item!, _o);
+  /// المجاني بيطلع بعلامة رَمز. الطباعة العادية بنص الدقة (١٥٠ نقطة)،
+  /// وبرو بالدقة الكاملة (٣٠٠ نقطة على A4).
+  Future<Uint8List> _png({bool forPrint = false}) => renderPosterPng(
+      _t, _item!, _o,
+      watermark: !_pro, pixelRatio: forPrint && !_pro ? 0.5 : 1);
 
   String get _fileName =>
       'ramz_${_t.id}_${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
 
-  Future<void> _save() => _run(() async {
+  Future<void> _save() async {
+    if (!await _unlocked()) return;
+    await _run(() async {
         final png = await _png();
         if (!await Gal.hasPermission()) {
           final ok = await Gal.requestPermission();
@@ -155,8 +184,11 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
           if (mounted) showToast(context, tr('ما قدرنا نحفظ الصورة', "Couldn't save the image"));
         }
       });
+  }
 
-  Future<void> _share(Rect? origin) => _run(() async {
+  Future<void> _share(Rect? origin) async {
+    if (!await _unlocked()) return;
+    await _run(() async {
         final png = await _png();
         final dir = await getTemporaryDirectory();
         final file = File('${dir.path}/$_fileName.png');
@@ -166,25 +198,85 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
           sharePositionOrigin: origin,
         ));
       });
+  }
 
-  Future<void> _print() => _run(() async {
-        final png = await _png();
+  Future<Uint8List> _pdf(Uint8List png) {
+    final doc = pw.Document(title: _t.name, creator: 'Ramz');
+    doc.addPage(pw.Page(
+      pageFormat: PdfPageFormat.a4,
+      margin: pw.EdgeInsets.zero,
+      build: (_) => pw.FullPage(
+        ignoreMargins: true,
+        child: pw.Image(pw.MemoryImage(png),
+            fit: pw.BoxFit.cover, dpi: _pro ? 300 : 150),
+      ),
+    ));
+    return doc.save();
+  }
+
+  /// الطباعة: اطبع مباشرة، أو (برو) احفظ PDF جاهز للمطبعة.
+  Future<void> _print() async {
+    if (!await _unlocked()) return;
+    if (!mounted) return;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      useRootNavigator: true,
+      backgroundColor: AppColors.s1,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(8, 14, 8, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Icon(Icons.print_outlined, color: AppColors.tx),
+                title: Text(tr('اطبع', 'Print'),
+                    style: TextStyle(color: AppColors.tx)),
+                subtitle: Text(
+                    _pro
+                        ? tr('جودة عالية، ٣٠٠ نقطة', 'High quality, 300 dpi')
+                        : tr('جودة عادية مع علامة رَمز',
+                            'Standard quality with the Ramz mark'),
+                    style: TextStyle(color: AppColors.mut)),
+                onTap: () => Navigator.pop(c, 'print'),
+              ),
+              ListTile(
+                leading:
+                    Icon(Icons.picture_as_pdf_outlined, color: AppColors.tx),
+                title: Row(children: [
+                  Text(tr('ملف PDF للمطبعة', 'PDF for the print shop'),
+                      style: TextStyle(color: AppColors.tx)),
+                  if (!_pro) ...[SizedBox(width: 8), ProBadge(small: true)],
+                ]),
+                subtitle: Text(tr('A4 بجودة عالية، ابعته للمطبعة',
+                        'High-quality A4, send it to the print shop'),
+                    style: TextStyle(color: AppColors.mut)),
+                onTap: () => Navigator.pop(c, 'pdf'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'pdf') {
+      if (!await requirePro(context, ProFeature.print)) return;
+      await _run(() async {
+        final png = await _png(forPrint: true);
+        await Printing.sharePdf(
+            bytes: await _pdf(png), filename: '$_fileName.pdf');
+      });
+      return;
+    }
+    await _run(() async {
+        final png = await _png(forPrint: true);
         try {
           await Printing.layoutPdf(
             name: _fileName,
             format: PdfPageFormat.a4,
-            onLayout: (_) async {
-              final doc = pw.Document();
-              doc.addPage(pw.Page(
-                pageFormat: PdfPageFormat.a4,
-                margin: pw.EdgeInsets.zero,
-                build: (_) => pw.FullPage(
-                  ignoreMargins: true,
-                  child: pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.cover),
-                ),
-              ));
-              return doc.save();
-            },
+            onLayout: (_) => _pdf(png),
           );
         } catch (_) {
           if (mounted) {
@@ -192,6 +284,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
           }
         }
       });
+  }
 
   Future<void> _pickLogo() async {
     try {
@@ -415,7 +508,9 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
         );
       });
 
-  Widget _posterPaint(PosterTemplate t, PosterOptions o) => ListenableBuilder(
+  Widget _posterPaint(PosterTemplate t, PosterOptions o,
+          {bool watermark = false}) =>
+      ListenableBuilder(
         listenable: LogoStore.instance,
         builder: (context, _) => CustomPaint(
           painter: PosterPainter(
@@ -426,6 +521,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                 ? LogoStore.instance.image(o.logo)
                 : null,
             codeLogo: LogoStore.instance.image(_item!.style.logoFile),
+            watermark: watermark,
           ),
         ),
       );
@@ -467,7 +563,11 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                 fit: StackFit.expand,
                 children: [
                   if (transparent) CustomPaint(painter: _Checker()),
-                  RepaintBoundary(child: _posterPaint(_t, o)),
+                  RepaintBoundary(
+                      child: _posterPaint(_t, o, watermark: !_pro)),
+                  if (_locked(_t))
+                    PositionedDirectional(
+                        top: 10, end: 10, child: ProBadge()),
                 ],
               ),
             ),
@@ -568,6 +668,9 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                       if (t.palettes[o.palette.clamp(0, t.palettes.length - 1)].transparent)
                         CustomPaint(painter: _Checker(cell: 6)),
                       RepaintBoundary(child: _posterPaint(t, o)),
+                      if (_locked(t))
+                        PositionedDirectional(
+                            top: 5, end: 5, child: ProBadge(small: true)),
                     ]),
                   ),
                 ),
@@ -797,7 +900,37 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
         color: AppColors.bg,
         border: Border(top: BorderSide(color: AppColors.line)),
       ),
-      child: Row(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (!_pro)
+          Tap(
+            onTap: () => showPaywall(context,
+                feature: _locked(_t)
+                    ? ProFeature.templates
+                    : ProFeature.watermark),
+            semanticLabel: tr('رَمز برو', 'Ramz Pro'),
+            child: Padding(
+              padding: EdgeInsets.only(bottom: 10),
+              child: Row(children: [
+                ProBadge(small: true),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _locked(_t)
+                        ? tr('هذا القالب من برو، جرّبه وافتحه لما يعجبك',
+                            'This template is Pro: try it, unlock it when you like it')
+                        : tr('مع برو بتحفظ بدون علامة رَمز',
+                            'With Pro you save without the Ramz mark'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, color: AppColors.mut),
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded,
+                    size: 18, color: AppColors.mut),
+              ]),
+            ),
+          ),
+        Row(
         children: [
           Expanded(
             flex: 3,
@@ -839,6 +972,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
           ],
         ],
       ),
+      ]),
     );
   }
 }

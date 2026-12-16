@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../data/history_store.dart';
+import '../data/pro.dart';
 import '../data/qr_content.dart';
 import '../data/qr_item.dart';
 import '../data/secret_message.dart';
@@ -14,6 +15,7 @@ import '../widgets/color_picker.dart';
 import '../widgets/common.dart';
 import '../widgets/design_gallery.dart';
 import '../widgets/qr_view.dart';
+import 'paywall_screen.dart';
 import 'result_screen.dart';
 
 /// معلومات الحقل الرئيسي لكل نوع.
@@ -28,12 +30,16 @@ class _TypeField {
 _TypeField _fieldFor(QrType t) => switch (t) {
       QrType.url => _TypeField(tr('الرابط', 'Link'), 'https://',
           TextInputType.url, TextDirection.ltr),
-      QrType.text => _TypeField(tr('النص', 'Text'),
+      QrType.text => _TypeField(
+          tr('النص', 'Text'),
           tr('اكتب رسالتك هنا', 'Type your message'),
-          TextInputType.multiline, null),
-      QrType.wifi => _TypeField(tr('اسم الشبكة', 'Network name'),
+          TextInputType.multiline,
+          null),
+      QrType.wifi => _TypeField(
+          tr('اسم الشبكة', 'Network name'),
           tr('اسم الشبكة (SSID)', 'Network name (SSID)'),
-          TextInputType.text, null),
+          TextInputType.text,
+          null),
       QrType.contact => _TypeField(tr('رقم الهاتف', 'Phone number'), '+962',
           TextInputType.phone, TextDirection.ltr),
       QrType.email => _TypeField(tr('البريد الإلكتروني', 'Email address'),
@@ -50,9 +56,11 @@ _TypeField _fieldFor(QrType t) => switch (t) {
           '+962 7X XXX XXXX',
           TextInputType.phone,
           TextDirection.ltr),
-      QrType.event => _TypeField(tr('اسم الحدث', 'Event title'),
+      QrType.event => _TypeField(
+          tr('اسم الحدث', 'Event title'),
           tr('مثلًا: حفلة تخرّج', 'e.g. Graduation party'),
-          TextInputType.text, null),
+          TextInputType.text,
+          null),
       QrType.social => _TypeField(
           tr('اسم المستخدم أو الرابط', 'Username or link'),
           '@username',
@@ -60,13 +68,16 @@ _TypeField _fieldFor(QrType t) => switch (t) {
           TextDirection.ltr),
       QrType.product => _TypeField(tr('الرقم', 'Number'), '6291041500213',
           TextInputType.number, TextDirection.ltr),
-      QrType.secret => _TypeField(tr('الرسالة السرية', 'Secret message'),
+      QrType.secret => _TypeField(
+          tr('الرسالة السرية', 'Secret message'),
           tr('اكتب رسالتك، ما حدا بيقرأها بدون كلمة السر',
               'Type your message; nobody reads it without the password'),
-          TextInputType.multiline, null),
+          TextInputType.multiline,
+          null),
       // الدفع والفاتورة للمسح بس، ما بيظهروا بشاشة الإنشاء.
-      QrType.payment || QrType.invoice => _TypeField(
-          tr('النص', 'Text'), '', TextInputType.text, null),
+      QrType.payment ||
+      QrType.invoice =>
+        _TypeField(tr('النص', 'Text'), '', TextInputType.text, null),
     };
 
 /// الأنواع اللي بنقدر ننشئها (الباركود الخطي للمسح فقط).
@@ -235,8 +246,7 @@ class _CreateScreenState extends State<CreateScreen> {
       _network = SocialNet.byId(f['network'] ?? '').id;
       _start = DateTime.tryParse(f['start'] ?? '');
       _end = DateTime.tryParse(f['end'] ?? '');
-    } else if (widget.startType != null &&
-        widget.startType != QrType.product) {
+    } else if (widget.startType != null && widget.startType != QrType.product) {
       _type = widget.startType!;
     }
     _caption.text = _style.caption;
@@ -354,8 +364,8 @@ class _CreateScreenState extends State<CreateScreen> {
     final v = _main.text.trim();
     final f = _fieldFor(_type);
     if (v.isEmpty) {
-      return tr('اكتب ${f.label} أول',
-          'Enter the ${f.label.toLowerCase()} first');
+      return tr(
+          'اكتب ${f.label} أول', 'Enter the ${f.label.toLowerCase()} first');
     }
     final phoneOk = RegExp(r'^[+\d][\d\s()-]{5,}$').hasMatch(v);
     switch (_type) {
@@ -420,6 +430,52 @@ class _CreateScreenState extends State<CreateScreen> {
     return null;
   }
 
+  /// التصميم فيه ميزات برو: يا بيشترك، يا بنحفظه بالتصميم المجاني.
+  /// بترجع true إذا نكمّل الحفظ.
+  Future<bool> _proStyleGate() async {
+    final parts = _style.proParts;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: AppColors.s1,
+        title: Row(children: [
+          ProBadge(),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(tr('هذا التصميم فيه ميزات برو', 'This design uses Pro'),
+                style: TextStyle(fontSize: 18, color: AppColors.tx)),
+          ),
+        ]),
+        content: Text(
+          '${parts.join(tr('، ', ', '))}.\n\n${tr('اشترك برَمز برو وخلّيه زي ما هو، أو احفظه بالتصميم المجاني.', 'Get Ramz Pro to keep it as it is, or save it with the free design.')}',
+          style: TextStyle(color: AppColors.tx2, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, 'free'),
+            child: Text(tr('احفظه مجانًا', 'Save free version'),
+                style: TextStyle(color: AppColors.tx2)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, 'pro'),
+            child: Text(tr('شوف برو', 'See Pro'),
+                style: TextStyle(
+                    color: AppColors.accent, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || choice == null) return false;
+    if (choice == 'pro') return requirePro(context, ProFeature.styling);
+    final free = _style.withoutPro();
+    setState(() {
+      _style = free;
+      _designId = null;
+    });
+    if (_caption.text != free.caption) _caption.text = free.caption;
+    return true;
+  }
+
   Future<void> _create() async {
     if (_busy) return;
     FocusScope.of(context).unfocus();
@@ -449,6 +505,13 @@ class _CreateScreenState extends State<CreateScreen> {
           : tr('النص طويل جدًا على رمز واحد', 'Too long for one code'));
       return;
     }
+    final existing = widget.initial ??
+        (_editingId == null ? null : HistoryStore.instance.byId(_editingId!));
+    // تصميم فيه ميزات برو (إلا إذا كان محفوظ هيك من قبل وما تغيّر).
+    if (!Pro.instance.isPro && _style.usesPro && _style != existing?.style) {
+      if (!await _proStyleGate()) return;
+      if (!mounted) return;
+    }
     final parsed = QrContent.parse(data);
     final title = _title.text.trim().isNotEmpty
         ? _title.text.trim()
@@ -463,8 +526,6 @@ class _CreateScreenState extends State<CreateScreen> {
       QrType.contact => _main.text.trim(),
       _ => parsed.display,
     };
-    final existing = widget.initial ??
-        (_editingId == null ? null : HistoryStore.instance.byId(_editingId!));
     final item = QrItem(
       id: existing?.id ?? HistoryStore.newId(),
       kind: QrKind.create,
@@ -650,9 +711,8 @@ class _CreateScreenState extends State<CreateScreen> {
         children: [
           if (canBack) ...[
             IconBtn(
-              icon: isEn
-                  ? Icons.arrow_back_rounded
-                  : Icons.arrow_forward_rounded,
+              icon:
+                  isEn ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
               label: tr('رجوع', 'Back'),
               onTap: _standalone
                   ? () => Navigator.of(context).maybePop()
@@ -773,8 +833,7 @@ class _CreateScreenState extends State<CreateScreen> {
                                 style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
-                                    color:
-                                        soft ? AppColors.tx : AppColors.bg)),
+                                    color: soft ? AppColors.tx : AppColors.bg)),
                           ],
                         ),
                       ),
@@ -940,8 +999,7 @@ class _CreateScreenState extends State<CreateScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    tr(
-                        'الرسالة بتتشفّر على جوالك، وبتنفتح بس من رَمز بكلمة السر. إذا نسيت كلمة السر ما في طريقة ترجعها.',
+                    tr('الرسالة بتتشفّر على جوالك، وبتنفتح بس من رَمز بكلمة السر. إذا نسيت كلمة السر ما في طريقة ترجعها.',
                         'The message is encrypted on your phone and opens only in Ramz with the password. If the password is lost, the message is gone.'),
                     style: TextStyle(
                         fontSize: 12, height: 1.5, color: AppColors.mut),
@@ -1111,8 +1169,7 @@ class _CreateScreenState extends State<CreateScreen> {
               IconButton(
                 onPressed: onClear,
                 tooltip: tr('امسح', 'Clear'),
-                icon:
-                    Icon(Icons.close_rounded, size: 18, color: AppColors.mut),
+                icon: Icon(Icons.close_rounded, size: 18, color: AppColors.mut),
               )
             else
               Padding(
@@ -1357,9 +1414,7 @@ class _CreateScreenState extends State<CreateScreen> {
                     fontSize: 12.5, color: AppColors.mut, letterSpacing: .5)),
             SizedBox(width: 6),
             Icon(
-                isEn
-                    ? Icons.chevron_right_rounded
-                    : Icons.chevron_left_rounded,
+                isEn ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
                 size: 20,
                 color: AppColors.dim),
           ],
@@ -1419,7 +1474,13 @@ class _CreateScreenState extends State<CreateScreen> {
           ],
         ),
         SizedBox(height: 18),
-        SectionLabel(tr('ألوان مخصّصة', 'Custom colours')),
+        Row(children: [
+          Flexible(child: SectionLabel(tr('ألوان مخصّصة', 'Custom colours'))),
+          if (!Pro.instance.isPro) ...[
+            SizedBox(width: 8),
+            ProBadge(small: true)
+          ],
+        ]),
         SizedBox(height: 10),
         _card([
           _colorRow(tr('لون النقاط', 'Dots'), s.fg,
@@ -1572,8 +1633,21 @@ class _CreateScreenState extends State<CreateScreen> {
             ),
         ]),
         SizedBox(height: 18),
-        SectionLabel(tr('شكل العيون', 'Eye shape'),
-            bold: _style.eyeShape.label),
+        Wrap(
+            spacing: 0,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SectionLabel(tr('شكل العيون', 'Eye shape'),
+                  bold: _style.eyeShape.label),
+              if (!Pro.instance.isPro) ...[
+                SizedBox(width: 8),
+                Text(tr('الدائري والورقة', 'Circle and leaf'),
+                    style: TextStyle(fontSize: 12, color: AppColors.mut)),
+                SizedBox(width: 6),
+                ProBadge(small: true),
+              ],
+            ]),
         SizedBox(height: 10),
         _chipRow([
           for (final e in EyeShape.values)
@@ -1643,7 +1717,14 @@ class _CreateScreenState extends State<CreateScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionLabel(tr('شعار بنص الرمز', 'Logo in the middle')),
+        Row(children: [
+          Flexible(
+              child: SectionLabel(tr('شعار بنص الرمز', 'Logo in the middle'))),
+          if (!Pro.instance.isPro) ...[
+            SizedBox(width: 8),
+            ProBadge(small: true)
+          ],
+        ]),
         SizedBox(height: 10),
         Wrap(
           spacing: 8,

@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 
 import '../data/sheet_import.dart';
 import '../data/sheet_pdf.dart';
+import '../data/pro.dart';
+import 'paywall_screen.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -221,6 +223,7 @@ class _BulkCreateScreenState extends State<BulkCreateScreen> {
 
   Future<void> _print() async {
     if (_busy || _codes.isEmpty) return;
+    if (!await requirePro(context, ProFeature.bulk) || !mounted) return;
     final pdf = await _buildPdf();
     if (pdf == null || !mounted) return;
     await printPdf(context, pdf, _pdfName);
@@ -229,6 +232,7 @@ class _BulkCreateScreenState extends State<BulkCreateScreen> {
   Future<void> _share(BuildContext btn) async {
     if (_busy || _codes.isEmpty) return;
     final origin = originOf(btn);
+    if (!await requirePro(context, ProFeature.bulk) || !mounted) return;
     final pdf = await _buildPdf();
     if (pdf == null || !mounted) return;
     await sharePdf(context, pdf, '$_pdfName.pdf', origin: origin);

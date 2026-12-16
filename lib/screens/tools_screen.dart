@@ -15,6 +15,7 @@ import 'bulk_create_screen.dart';
 import 'create_screen.dart';
 import 'history_screen.dart';
 import 'nav.dart';
+import 'paywall_screen.dart';
 import 'poster_studio_screen.dart';
 import 'qr_info_screen.dart';
 import 'scan_screen.dart';
@@ -75,6 +76,10 @@ class ToolsScreen extends StatelessWidget {
               child: _StudioHero(
                   onTap: () => _push(context, PosterStudioScreen())),
             ),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+            sliver: SliverToBoxAdapter(child: ProCard()),
           ),
           _section(tr('المسح', 'Scanning'), [
             _Tool(

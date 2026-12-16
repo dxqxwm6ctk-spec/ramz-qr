@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ramz_qr/data/history_store.dart';
+import 'package:ramz_qr/data/pro.dart';
 import 'package:ramz_qr/data/qr_item.dart';
 import 'package:ramz_qr/screens/create_screen.dart';
 import 'package:ramz_qr/widgets/color_picker.dart';
@@ -33,6 +34,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await HistoryStore.instance.load();
+    Pro.instance.debugOverride = false;
   });
 
   test('صلّحها بيشيل تحذير المسح', () {
@@ -70,7 +72,30 @@ void main() {
     expect(item.data, 'https://wa.me/962790000000');
   });
 
+  testWidgets('المجاني: قالب برو بينحفظ بالتصميم المجاني', (tester) async {
+    _bigScreen(tester);
+    await tester.pumpWidget(_wrap(const CreateScreen()));
+    final before = HistoryStore.instance.items.length;
+    await tester.enterText(find.byType(TextField).first, 'example.com');
+    await _reveal(tester, find.text('محيط'));
+    await tester.tap(find.text('محيط'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('أنشئ الرمز'));
+    await tester.pumpAndSettle();
+    expect(find.text('هذا التصميم فيه ميزات برو'), findsOneWidget);
+    expect(HistoryStore.instance.items.length, before);
+    await tester.tap(find.text('احفظه مجانًا'));
+    await tester.pumpAndSettle();
+    final item = HistoryStore.instance.items.first;
+    expect(item.style.usesPro, isFalse);
+    expect(item.style.fg2, isNull);
+    expect(item.data, 'https://example.com');
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('القالب يتطبّق وينحفظ مع الرمز', (tester) async {
+    Pro.instance.debugOverride = true;
     _bigScreen(tester);
     await tester.pumpWidget(_wrap(const CreateScreen()));
     await tester.enterText(find.byType(TextField).first, 'example.com');

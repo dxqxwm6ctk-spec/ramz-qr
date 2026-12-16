@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../data/pro.dart';
 import '../data/qr_style.dart';
+import '../screens/paywall_screen.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import 'common.dart';
@@ -150,6 +152,10 @@ class DesignTile extends StatelessWidget {
                   if (selected) ...[
                     Icon(Icons.check_circle_rounded,
                         size: 14, color: AppColors.accent),
+                    SizedBox(width: 4),
+                  ],
+                  if (!Pro.instance.isPro && design.style.usesPro) ...[
+                    ProBadge(small: true),
                     SizedBox(width: 4),
                   ],
                   Flexible(

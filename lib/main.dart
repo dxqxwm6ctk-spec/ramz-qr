@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/history_store.dart';
+import 'data/pro.dart';
 import 'data/settings.dart';
 import 'native/launch_actions.dart';
 import 'native/shared_image.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await AppSettings.instance.load();
   await HistoryStore.instance.load();
+  await Pro.instance.init();
   runApp(RamzApp());
   // الويدجت واختصار الأيقونة بيفتحوا الكاميرا مباشرة.
   await LaunchActions.init(onScan: () {

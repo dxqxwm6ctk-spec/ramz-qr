@@ -3,10 +3,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ramz_qr/data/attendance_store.dart';
+import 'package:ramz_qr/data/pro.dart';
 import 'package:ramz_qr/data/settings.dart';
 import 'package:ramz_qr/data/treasure_hunt.dart';
 import 'package:ramz_qr/screens/attendance_screen.dart';
 import 'package:ramz_qr/screens/bulk_create_screen.dart';
+import 'package:ramz_qr/screens/paywall_screen.dart';
 import 'package:ramz_qr/screens/tools_screen.dart';
 import 'package:ramz_qr/screens/treasure_hunt_screen.dart';
 import 'package:ramz_qr/theme.dart';
@@ -50,6 +52,7 @@ void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   setUp(() async {
+    Pro.instance.debugOverride = false;
     SharedPreferences.setMockInitialValues({});
     AppSettings.instance.resetForTest();
     AttendanceStore.instance.resetForTest();
@@ -164,6 +167,7 @@ void main() {
   });
 
   testWidgets('لعبة الكنز: قالب ومحرّر وأفكار وترتيب', (tester) async {
+    Pro.instance.debugOverride = true;
     await _phone(tester);
     await tester.pumpWidget(_app(const TreasureHuntScreen()));
     await _settle(tester);
@@ -218,5 +222,21 @@ void main() {
     expect(find.text('كنز عيد ميلاد سلمى'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await _done(tester);
+  });
+
+  testWidgets('المجاني: محطة زيادة عن ٣ بتفتح شاشة برو', (tester) async {
+    await tester.pumpWidget(_app(const TreasureHuntScreen()));
+    await _settle(tester);
+    await tester.tap(find.text('كنز بالبيت'));
+    await _settle(tester);
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('من الأفكار'), 300,
+        scrollable: list);
+    await tester.ensureVisible(find.text('من الأفكار'));
+    await _settle(tester);
+    await tester.tap(find.text('من الأفكار'));
+    await _settle(tester);
+    expect(find.byType(PaywallScreen), findsOneWidget);
+    expect(find.text('أفكار ألغاز'), findsNothing);
   });
 }

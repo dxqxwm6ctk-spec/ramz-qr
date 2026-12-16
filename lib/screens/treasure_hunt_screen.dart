@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../data/card_image.dart';
 import '../data/sheet_pdf.dart';
 import '../data/treasure_hunt.dart';
+import '../data/pro.dart';
+import 'paywall_screen.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -315,6 +317,13 @@ class _HuntEditorScreenState extends State<HuntEditorScreen> {
 
   List<HuntStation> get _st => _h!.stations;
 
+  /// المجاني لحد ٣ محطات، والأكثر من برو.
+  Future<bool> _canAddStation() async {
+    if (_h!.total < kFreeHuntStations || Pro.instance.isPro) return true;
+    final ok = await requirePro(context, ProFeature.treasure);
+    return ok && mounted;
+  }
+
   Future<void> _editStation(int? index) async {
     final h = _h!;
     if (index == null && h.total >= kMaxStations) {
@@ -322,6 +331,8 @@ class _HuntEditorScreenState extends State<HuntEditorScreen> {
           tr('الحد ${arDigits(kMaxStations)} محطة', 'The limit is $kMaxStations stations'));
       return;
     }
+    if (index == null && !await _canAddStation()) return;
+    if (!mounted) return;
     final s = await showModalBottomSheet<HuntStation>(
       context: context,
       isScrollControlled: true,
@@ -347,6 +358,7 @@ class _HuntEditorScreenState extends State<HuntEditorScreen> {
           tr('الحد ${arDigits(kMaxStations)} محطة', 'The limit is $kMaxStations stations'));
       return;
     }
+    if (!await _canAddStation() || !mounted) return;
     final idea = await showModalBottomSheet<RiddleIdea>(
       context: context,
       isScrollControlled: true,
