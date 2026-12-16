@@ -19,6 +19,9 @@ const kCaptionPresets = <String>[
   'امسح للدفع',
   'امسح وشوف المنيو',
   'امسح للواي فاي',
+  'المحفظة فاضية… امسح وادفع',
+  'عادي، مش لازم تمسحه…',
+  'لا تمسحه!!',
   'تابعنا',
   'شكرًا لك',
   'Scan it for a surprise',
@@ -28,10 +31,11 @@ const kCaptionPresets = <String>[
   'Thank you!',
 ];
 
-enum PosterCategory { curiosity, sticker, wallpaper, print }
+enum PosterCategory { characters, curiosity, sticker, wallpaper, print }
 
 extension PosterCategoryInfo on PosterCategory {
   String get label => switch (this) {
+        PosterCategory.characters => tr('شخصيات', 'Characters'),
         PosterCategory.curiosity => tr('فضول', 'Curiosity'),
         PosterCategory.sticker => tr('ملصقات', 'Stickers'),
         PosterCategory.wallpaper => tr('خلفيات', 'Wallpapers'),
@@ -39,6 +43,7 @@ extension PosterCategoryInfo on PosterCategory {
       };
 
   IconData get icon => switch (this) {
+        PosterCategory.characters => Icons.mood_rounded,
         PosterCategory.curiosity => Icons.visibility_rounded,
         PosterCategory.sticker => Icons.emoji_emotions_outlined,
         PosterCategory.wallpaper => Icons.smartphone_rounded,
@@ -104,6 +109,28 @@ enum PosterScene {
 
   /// ورقة للطباعة: عنوان وبطاقة وشخصية بتطل فوقها.
   printCard,
+
+  // ---- شخصيات كبيرة ----
+  /// حبة فول بطاقية بتعمل سلام، والرمز فوق مع سهم.
+  charPeace,
+
+  /// كتلة ستيكر والرمز على بطنها.
+  charBlob,
+
+  /// رافعة الرمز فوق راسها زي اليافطة.
+  charSign,
+
+  /// قطة زعلانة بجزدان فاضي وماسكة الرمز.
+  charWallet,
+
+  /// دب بيطل من ورا بطاقة الدفع.
+  charBear,
+
+  /// بنظارة شمسية متكية على الرمز.
+  charCool,
+
+  /// مصدومة بتأشر على الرمز.
+  charShock,
 }
 
 /// ألوان قالب.
@@ -299,7 +326,17 @@ abstract final class PosterPalettes {
     transparent: true,
   );
 
+  static const paper = PosterPalette(
+    id: 'paper',
+    bg: Color(0xFFF1F1EF),
+    bg2: Color(0xFFE6E6E3),
+    text: Color(0xFF15171A),
+    accent: Color(0xFFFF6B4A),
+    accent2: Color(0xFFFFC53D),
+  );
+
   static const light = [cream, sky, pink, lime, lavender, mint];
+  static const toon = [paper, cream, lemon, sky, pink, lime, night];
   static const dark = [night, navy, grape, forest];
   static const sticker = [clear, clearMint, clearPeach, cream, sky, pink, night];
   static const bold = [lemon, sunset, night, navy, pink, lime];
@@ -465,6 +502,109 @@ const _teaserSizes3 = [PosterSize.story, PosterSize.portrait, PosterSize.square]
 
 /// كل القوالب.
 const List<PosterTemplate> kPosterTemplates = [
+  // ---------- شخصيات ----------
+  PosterTemplate(
+    id: 'char_peace',
+    nameAr: 'سلام يا فضولي',
+    nameEn: 'Peace out',
+    category: PosterCategory.characters,
+    scene: PosterScene.charPeace,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: kFeaturedCaption,
+    captionEn: kFeaturedCaption,
+  ),
+  PosterTemplate(
+    id: 'char_blob',
+    nameAr: 'امسحني هسه',
+    nameEn: 'Scan me now',
+    category: PosterCategory.characters,
+    scene: PosterScene.charBlob,
+    sizes: [PosterSize.square, PosterSize.portrait, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [
+      PosterPalettes.clear,
+      PosterPalettes.paper,
+      PosterPalettes.lemon,
+      PosterPalettes.sky,
+      PosterPalettes.pink,
+      PosterPalettes.night,
+    ],
+    captionAr: 'امسحني هسه',
+    captionEn: 'Scan me now',
+  ),
+  PosterTemplate(
+    id: 'char_sign',
+    nameAr: 'اليافطة',
+    nameEn: 'The sign',
+    category: PosterCategory.characters,
+    scene: PosterScene.charSign,
+    sizes: [PosterSize.portrait, PosterSize.story, PosterSize.square],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'في مفاجأة إلك هون',
+    captionEn: 'Scan it for a surprise',
+  ),
+  PosterTemplate(
+    id: 'char_wallet',
+    nameAr: 'الجزدان الفاضي',
+    nameEn: 'Empty wallet',
+    category: PosterCategory.characters,
+    scene: PosterScene.charWallet,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.cat,
+    palettes: PosterPalettes.toon,
+    captionAr: 'المحفظة فاضية… امسح وادفع',
+    captionEn: 'My wallet is empty… scan to pay',
+  ),
+  PosterTemplate(
+    id: 'char_bear',
+    nameAr: 'الدب الدفّيع',
+    nameEn: 'Pay bear',
+    category: PosterCategory.characters,
+    scene: PosterScene.charBear,
+    sizes: [PosterSize.a4, PosterSize.portrait, PosterSize.square],
+    character: Doodle.bear,
+    palettes: [
+      PosterPalettes.lemon,
+      PosterPalettes.paper,
+      PosterPalettes.sky,
+      PosterPalettes.pink,
+      PosterPalettes.mint,
+      PosterPalettes.navy,
+    ],
+    captionAr: 'امسح للدفع',
+    captionEn: 'Scan to pay',
+    footerAr: 'شكرًا!',
+    footerEn: 'Thank you!',
+    hasShopName: true,
+  ),
+  PosterTemplate(
+    id: 'char_cool',
+    nameAr: 'عادي',
+    nameEn: 'No pressure',
+    category: PosterCategory.characters,
+    scene: PosterScene.charCool,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'عادي، مش لازم تمسحه…',
+    captionEn: "No pressure… you don't have to scan it",
+  ),
+  PosterTemplate(
+    id: 'char_shock',
+    nameAr: 'لا تمسحه!',
+    nameEn: "Don't scan!",
+    category: PosterCategory.characters,
+    scene: PosterScene.charShock,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'لا تمسحه!!',
+    captionEn: "Don't scan this!!",
+  ),
+
   // ---------- فضول ----------
   PosterTemplate(
     id: 'teaser_peace',

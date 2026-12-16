@@ -9,6 +9,8 @@ import '../widgets/qr_view.dart';
 import 'doodles.dart';
 import 'poster_templates.dart';
 
+part 'characters.dart';
+
 /// خط اليد (عربي + لاتيني).
 const kHandFont = 'Marhey';
 
@@ -124,6 +126,20 @@ void paintPoster(
       _wallpaper(x);
     case PosterScene.printCard:
       _printCard(x);
+    case PosterScene.charPeace:
+      _charPeace(x);
+    case PosterScene.charBlob:
+      _charBlob(x);
+    case PosterScene.charSign:
+      _charSign(x);
+    case PosterScene.charWallet:
+      _charWallet(x);
+    case PosterScene.charBear:
+      _charBear(x);
+    case PosterScene.charCool:
+      _charCool(x);
+    case PosterScene.charShock:
+      _charShock(x);
   }
 }
 
@@ -180,6 +196,23 @@ class _Ctx {
           ..shader = ui.Gradient.linear(rect.topLeft, rect.bottomRight,
               [pal.bg, pal.bg2 ?? pal.bg]));
     switch (t.category) {
+      case PosterCategory.characters:
+        // خربشات خفيفة بالزوايا.
+        final p = Paint()
+          ..color = pal.text.withValues(alpha: .08)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = u * 0.5
+          ..strokeCap = StrokeCap.round;
+        for (var i = 0; i < 10; i++) {
+          final pos = Offset(rnd.nextDouble() * w, rnd.nextDouble() * h);
+          final r = u * (1 + rnd.nextDouble() * 1.5);
+          if (i.isEven) {
+            c.drawCircle(pos, r, p);
+          } else {
+            c.drawLine(pos - Offset(r, 0), pos + Offset(r, 0), p);
+            c.drawLine(pos - Offset(0, r), pos + Offset(0, r), p);
+          }
+        }
       case PosterCategory.curiosity:
         // شبكة نقاط خفيفة.
         final p = Paint()..color = pal.text.withValues(alpha: .07);

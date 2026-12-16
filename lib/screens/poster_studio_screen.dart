@@ -33,7 +33,7 @@ class PosterStudioScreen extends StatefulWidget {
 
 class _PosterStudioScreenState extends State<PosterStudioScreen> {
   QrItem? _item;
-  PosterCategory _cat = PosterCategory.curiosity;
+  PosterCategory _cat = PosterCategory.characters;
   PosterTemplate _t = kPosterTemplates.first;
   final Map<String, PosterOptions> _opts = {};
 
@@ -66,7 +66,9 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
 
   bool _carriesCaption(PosterTemplate t) =>
       t.category == PosterCategory.curiosity ||
-      t.category == PosterCategory.sticker;
+      t.category == PosterCategory.sticker ||
+      (t.category == PosterCategory.characters &&
+          t.scene != PosterScene.charBear);
 
   PosterOptions _optsFor(PosterTemplate t) {
     final existing = _opts[t.id];
