@@ -140,6 +140,22 @@ void paintPoster(
       _charCool(x);
     case PosterScene.charShock:
       _charShock(x);
+    case PosterScene.charGhost:
+      _charGhost(x);
+    case PosterScene.charRobot:
+      _charRobot(x);
+    case PosterScene.charPhone:
+      _charPhone(x);
+    case PosterScene.charDetective:
+      _charDetective(x);
+    case PosterScene.charChef:
+      _charChef(x);
+    case PosterScene.charGift:
+      _charGift(x);
+    case PosterScene.charDuo:
+      _charDuo(x);
+    case PosterScene.charWhisper:
+      _charWhisper(x);
   }
 }
 

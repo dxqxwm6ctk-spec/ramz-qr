@@ -22,6 +22,13 @@ const kCaptionPresets = <String>[
   'المحفظة فاضية… امسح وادفع',
   'عادي، مش لازم تمسحه…',
   'لا تمسحه!!',
+  'بوو! امسحني إذا بتجرأ',
+  'امسحني يا إنسان',
+  'يلا… امسحه بسرعة',
+  'شو مخبّى هون؟',
+  'مفاجأة! امسحها',
+  'امسحه… تعبنا واحنا شايلينه',
+  'عندي سر… بس لا تحكي لحدا',
   'تابعنا',
   'شكرًا لك',
   'Scan it for a surprise',
@@ -131,6 +138,30 @@ enum PosterScene {
 
   /// مصدومة بتأشر على الرمز.
   charShock,
+
+  /// شبح بيطل من ورا الرمز.
+  charGhost,
+
+  /// روبوت شاشته هي الرمز.
+  charRobot,
+
+  /// بتصوّر الرمز بالجوال.
+  charPhone,
+
+  /// محقق بعدسة مكبرة.
+  charDetective,
+
+  /// شيف ماسك لوح المنيو.
+  charChef,
+
+  /// علبة هدية عليها الرمز.
+  charGift,
+
+  /// اثنين شايلين الرمز.
+  charDuo,
+
+  /// الرمز داخل فقاعة سر.
+  charWhisper,
 }
 
 /// ألوان قالب.
@@ -603,6 +634,105 @@ const List<PosterTemplate> kPosterTemplates = [
     palettes: PosterPalettes.toon,
     captionAr: 'لا تمسحه!!',
     captionEn: "Don't scan this!!",
+  ),
+
+  PosterTemplate(
+    id: 'char_ghost',
+    nameAr: 'بوو!',
+    nameEn: 'Boo!',
+    category: PosterCategory.characters,
+    scene: PosterScene.charGhost,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'بوو! امسحني إذا بتجرأ',
+    captionEn: 'Boo! Scan me if you dare',
+  ),
+  PosterTemplate(
+    id: 'char_robot',
+    nameAr: 'الروبوت',
+    nameEn: 'Robot',
+    category: PosterCategory.characters,
+    scene: PosterScene.charRobot,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'امسحني يا إنسان',
+    captionEn: 'Scan me, human',
+  ),
+  PosterTemplate(
+    id: 'char_phone',
+    nameAr: 'صوّره',
+    nameEn: 'Snap it',
+    category: PosterCategory.characters,
+    scene: PosterScene.charPhone,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'يلا… امسحه بسرعة',
+    captionEn: 'Go on… scan it quick',
+  ),
+  PosterTemplate(
+    id: 'char_detective',
+    nameAr: 'المحقق',
+    nameEn: 'Detective',
+    category: PosterCategory.characters,
+    scene: PosterScene.charDetective,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'شو مخبّى هون؟',
+    captionEn: "What's hiding here?",
+  ),
+  PosterTemplate(
+    id: 'char_chef',
+    nameAr: 'الشيف',
+    nameEn: 'Chef',
+    category: PosterCategory.characters,
+    scene: PosterScene.charChef,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'امسح وشوف المنيو',
+    captionEn: 'Scan for the menu',
+    headerAr: 'المنيو',
+    headerEn: 'MENU',
+  ),
+  PosterTemplate(
+    id: 'char_gift',
+    nameAr: 'الهدية',
+    nameEn: 'Gift',
+    category: PosterCategory.characters,
+    scene: PosterScene.charGift,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'مفاجأة! امسحها',
+    captionEn: 'Surprise! Scan it',
+  ),
+  PosterTemplate(
+    id: 'char_duo',
+    nameAr: 'شايلينه',
+    nameEn: 'Heavy lifting',
+    category: PosterCategory.characters,
+    scene: PosterScene.charDuo,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'امسحه… تعبنا واحنا شايلينه',
+    captionEn: "Scan it… it's heavy",
+  ),
+  PosterTemplate(
+    id: 'char_whisper',
+    nameAr: 'السر',
+    nameEn: 'The secret',
+    category: PosterCategory.characters,
+    scene: PosterScene.charWhisper,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'عندي سر… بس لا تحكي لحدا',
+    captionEn: "I've got a secret… don't tell",
   ),
 
   // ---------- فضول ----------
