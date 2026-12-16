@@ -10,6 +10,7 @@ import 'doodles.dart';
 import 'poster_templates.dart';
 
 part 'characters.dart';
+part 'ideas.dart';
 
 /// خط اليد (عربي + لاتيني).
 const kHandFont = 'Marhey';
@@ -188,6 +189,22 @@ void paintPoster(
       _charCactus(x);
     case PosterScene.charDog:
       _charDog(x);
+    case PosterScene.ideaScratch:
+      _ideaScratch(x);
+    case PosterScene.ideaCamera:
+      _ideaCamera(x);
+    case PosterScene.ideaEyeChart:
+      _ideaEyeChart(x);
+    case PosterScene.ideaMaze:
+      _ideaMaze(x);
+    case PosterScene.ideaMuseum:
+      _ideaMuseum(x);
+    case PosterScene.ideaClaw:
+      _ideaClaw(x);
+    case PosterScene.ideaPopup:
+      _ideaPopup(x);
+    case PosterScene.ideaHypno:
+      _ideaHypno(x);
   }
 }
 
@@ -261,6 +278,8 @@ class _Ctx {
             c.drawLine(pos - Offset(0, r), pos + Offset(0, r), p);
           }
         }
+      case PosterCategory.ideas:
+        break;
       case PosterCategory.curiosity:
         // شبكة نقاط خفيفة.
         final p = Paint()..color = pal.text.withValues(alpha: .07);

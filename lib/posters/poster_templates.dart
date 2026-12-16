@@ -45,6 +45,14 @@ const kCaptionPresets = <String>[
   'الدرس اليوم: امسح الرمز',
   'لا تلمسني… بس امسحني',
   'جبتلك إشي… امسحه',
+  'اخدش… وشوف شو ربحت',
+  'الكاميرا جاهزة… وإنت؟',
+  'إذا قريت آخر سطر… نظرك ممتاز',
+  'لاقي الطريق… أو اختصر وامسح',
+  'تحفة فنية… امسحها لتفهمها',
+  'طلعتلك الجائزة! امسحها',
+  'تحميل الفضول ٩٩٪… الباقي عليك',
+  'لا تطوّل فيه… بس امسحه',
   'تابعنا',
   'شكرًا لك',
   'Scan it for a surprise',
@@ -54,11 +62,12 @@ const kCaptionPresets = <String>[
   'Thank you!',
 ];
 
-enum PosterCategory { characters, curiosity, sticker, wallpaper, print }
+enum PosterCategory { characters, ideas, curiosity, sticker, wallpaper, print }
 
 extension PosterCategoryInfo on PosterCategory {
   String get label => switch (this) {
         PosterCategory.characters => tr('شخصيات', 'Characters'),
+        PosterCategory.ideas => tr('أفكار مجنونة', 'Wild ideas'),
         PosterCategory.curiosity => tr('فضول', 'Curiosity'),
         PosterCategory.sticker => tr('ملصقات', 'Stickers'),
         PosterCategory.wallpaper => tr('خلفيات', 'Wallpapers'),
@@ -67,6 +76,7 @@ extension PosterCategoryInfo on PosterCategory {
 
   IconData get icon => switch (this) {
         PosterCategory.characters => Icons.mood_rounded,
+        PosterCategory.ideas => Icons.lightbulb_outline_rounded,
         PosterCategory.curiosity => Icons.visibility_rounded,
         PosterCategory.sticker => Icons.emoji_emotions_outlined,
         PosterCategory.wallpaper => Icons.smartphone_rounded,
@@ -226,6 +236,30 @@ enum PosterScene {
 
   /// كلب جايب الرمز.
   charDog,
+
+  /// بطاقة اخدش واربح.
+  ideaScratch,
+
+  /// شاشة كاميرا.
+  ideaCamera,
+
+  /// لوحة فحص النظر.
+  ideaEyeChart,
+
+  /// متاهة.
+  ideaMaze,
+
+  /// تحفة بمتحف.
+  ideaMuseum,
+
+  /// ماكينة الملقط.
+  ideaClaw,
+
+  /// نافذة كمبيوتر.
+  ideaPopup,
+
+  /// دوامة تنويم.
+  ideaHypno,
 }
 
 /// ألوان قالب.
@@ -990,6 +1024,104 @@ const List<PosterTemplate> kPosterTemplates = [
     palettes: PosterPalettes.toon,
     captionAr: 'جبتلك إشي… امسحه',
     captionEn: 'I fetched you something… scan it',
+  ),
+
+  // ---------- أفكار مجنونة ----------
+  PosterTemplate(
+    id: 'idea_scratch',
+    nameAr: 'اخدش واربح',
+    nameEn: 'Scratch card',
+    category: PosterCategory.ideas,
+    scene: PosterScene.ideaScratch,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [PosterPalettes.cream, PosterPalettes.paper, PosterPalettes.sky, PosterPalettes.pink, PosterPalettes.lime, PosterPalettes.night],
+    captionAr: 'اخدش… وشوف شو ربحت',
+    captionEn: 'Scratch… and see what you won',
+  ),
+  PosterTemplate(
+    id: 'idea_camera',
+    nameAr: 'شاشة الكاميرا',
+    nameEn: 'Camera screen',
+    category: PosterCategory.ideas,
+    scene: PosterScene.ideaCamera,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'الكاميرا جاهزة… وإنت؟',
+    captionEn: 'The camera is ready… are you?',
+  ),
+  PosterTemplate(
+    id: 'idea_eyechart',
+    nameAr: 'فحص النظر',
+    nameEn: 'Eye test',
+    category: PosterCategory.ideas,
+    scene: PosterScene.ideaEyeChart,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [PosterPalettes.paper, PosterPalettes.sky, PosterPalettes.mint, PosterPalettes.cream, PosterPalettes.lavender, PosterPalettes.night],
+    captionAr: 'إذا قريت آخر سطر… نظرك ممتاز',
+    captionEn: 'Read the last line… perfect vision',
+  ),
+  PosterTemplate(
+    id: 'idea_maze',
+    nameAr: 'المتاهة',
+    nameEn: 'Maze',
+    category: PosterCategory.ideas,
+    scene: PosterScene.ideaMaze,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'لاقي الطريق… أو اختصر وامسح',
+    captionEn: 'Solve the maze… or just scan',
+  ),
+  PosterTemplate(
+    id: 'idea_museum',
+    nameAr: 'المتحف',
+    nameEn: 'Museum',
+    category: PosterCategory.ideas,
+    scene: PosterScene.ideaMuseum,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [PosterPalettes.cream, PosterPalettes.paper, PosterPalettes.navy, PosterPalettes.grape, PosterPalettes.forest, PosterPalettes.pink],
+    captionAr: 'تحفة فنية… امسحها لتفهمها',
+    captionEn: 'A masterpiece… scan to get it',
+  ),
+  PosterTemplate(
+    id: 'idea_claw',
+    nameAr: 'ماكينة الجوائز',
+    nameEn: 'Claw machine',
+    category: PosterCategory.ideas,
+    scene: PosterScene.ideaClaw,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'طلعتلك الجائزة! امسحها',
+    captionEn: 'You won the prize! Scan it',
+  ),
+  PosterTemplate(
+    id: 'idea_popup',
+    nameAr: 'نافذة مهمة',
+    nameEn: 'Pop-up window',
+    category: PosterCategory.ideas,
+    scene: PosterScene.ideaPopup,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [PosterPalettes.sky, PosterPalettes.lavender, PosterPalettes.paper, PosterPalettes.mint, PosterPalettes.pink, PosterPalettes.night],
+    captionAr: 'تحميل الفضول ٩٩٪… الباقي عليك',
+    captionEn: 'Loading curiosity 99%… the rest is up to you',
+  ),
+  PosterTemplate(
+    id: 'idea_hypno',
+    nameAr: 'دوامة',
+    nameEn: 'Hypno spiral',
+    category: PosterCategory.ideas,
+    scene: PosterScene.ideaHypno,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [PosterPalettes.lemon, PosterPalettes.paper, PosterPalettes.pink, PosterPalettes.sky, PosterPalettes.lime, PosterPalettes.night],
+    captionAr: 'لا تطوّل فيه… بس امسحه',
+    captionEn: 'Don\'t stare too long… just scan',
   ),
 
   // ---------- فضول ----------

@@ -66,6 +66,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
 
   bool _carriesCaption(PosterTemplate t) =>
       t.category == PosterCategory.curiosity ||
+      t.category == PosterCategory.ideas ||
       t.category == PosterCategory.sticker ||
       (t.category == PosterCategory.characters &&
           t.scene != PosterScene.charBear);
