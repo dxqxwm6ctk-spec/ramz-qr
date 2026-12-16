@@ -167,11 +167,12 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 children: [
                   _hero(),
                   SizedBox(height: 22),
+                  // الأسعار أول إشي، والمزايا تحتها.
+                  if (_pro.isPro) _status() else _plans(),
+                  SizedBox(height: 18),
                   _features(),
                   SizedBox(height: 12),
                   _freeNote(),
-                  SizedBox(height: 20),
-                  if (_pro.isPro) _status() else _plans(),
                 ],
               ),
             ),
@@ -400,7 +401,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
   }
 
   String _terms() {
-    final price = _pro.priceOf(_plan) ?? '';
+    // عزل السعر حتى ما تنقلب العملة جوّا الجملة العربية.
+    final price = '\u2066${_pro.priceOf(_plan) ?? ''}\u2069';
     switch (_plan) {
       case ProPlan.lifetime:
         return tr(
