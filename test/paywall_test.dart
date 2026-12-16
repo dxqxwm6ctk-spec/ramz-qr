@@ -98,6 +98,10 @@ void main() {
     expect(find.text('جرّب ٣ أيام مجانًا', skipOffstage: false), findsOneWidget);
     expect(find.text('استرجاع المشتريات'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    // نخلّي تحميل الخطوط يخلص قبل نهاية الاختبار.
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
     if (shots) {
       await tester.runAsync(() async {
         final ro = tester.renderObject<RenderRepaintBoundary>(
