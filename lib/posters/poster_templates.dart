@@ -37,6 +37,14 @@ const kCaptionPresets = <String>[
   'شوي شوي… بس امسحه',
   'امسحه بحب',
   'امسحه قبل ما يذوب',
+  'قهوتك جاهزة… امسحها',
+  'صورة للذكرى… امسحها',
+  'وصلك مكتوب… افتحه',
+  'لقيت الكنز؟ امسحه',
+  'امسحه وانطلق!',
+  'الدرس اليوم: امسح الرمز',
+  'لا تلمسني… بس امسحني',
+  'جبتلك إشي… امسحه',
   'تابعنا',
   'شكرًا لك',
   'Scan it for a surprise',
@@ -194,6 +202,30 @@ enum PosterScene {
 
   /// بطريق بالثلج.
   charPenguin,
+
+  /// كاسة قهوة عليها الرمز.
+  charCoffee,
+
+  /// صورة بولارويد.
+  charPolaroid,
+
+  /// مكتوب طالع من ظرف.
+  charEnvelope,
+
+  /// صندوق كنز.
+  charTreasure,
+
+  /// صاروخ.
+  charRocket,
+
+  /// أستاذ ولوح.
+  charTeacher,
+
+  /// صبّارة ويافطة.
+  charCactus,
+
+  /// كلب جايب الرمز.
+  charDog,
 }
 
 /// ألوان قالب.
@@ -862,6 +894,102 @@ const List<PosterTemplate> kPosterTemplates = [
     palettes: [PosterPalettes.sky, PosterPalettes.paper, PosterPalettes.lavender, PosterPalettes.navy, PosterPalettes.mint],
     captionAr: 'امسحه قبل ما يذوب',
     captionEn: 'Scan it before it melts',
+  ),
+  PosterTemplate(
+    id: 'char_coffee',
+    nameAr: 'القهوة',
+    nameEn: 'Coffee',
+    category: PosterCategory.characters,
+    scene: PosterScene.charCoffee,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [PosterPalettes.cream, PosterPalettes.paper, PosterPalettes.pink, PosterPalettes.sky, PosterPalettes.night, PosterPalettes.mint],
+    captionAr: 'قهوتك جاهزة… امسحها',
+    captionEn: 'Your coffee is ready… scan it',
+  ),
+  PosterTemplate(
+    id: 'char_polaroid',
+    nameAr: 'بولارويد',
+    nameEn: 'Polaroid',
+    category: PosterCategory.characters,
+    scene: PosterScene.charPolaroid,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'صورة للذكرى… امسحها',
+    captionEn: 'A little memory… scan it',
+  ),
+  PosterTemplate(
+    id: 'char_envelope',
+    nameAr: 'المكتوب',
+    nameEn: 'Letter',
+    category: PosterCategory.characters,
+    scene: PosterScene.charEnvelope,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [PosterPalettes.pink, PosterPalettes.sky, PosterPalettes.cream, PosterPalettes.lavender, PosterPalettes.mint, PosterPalettes.night],
+    captionAr: 'وصلك مكتوب… افتحه',
+    captionEn: 'You\'ve got a letter… open it',
+  ),
+  PosterTemplate(
+    id: 'char_treasure',
+    nameAr: 'الكنز',
+    nameEn: 'Treasure',
+    category: PosterCategory.characters,
+    scene: PosterScene.charTreasure,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [PosterPalettes.sky, PosterPalettes.mint, PosterPalettes.lavender, PosterPalettes.navy, PosterPalettes.night, PosterPalettes.cream],
+    captionAr: 'لقيت الكنز؟ امسحه',
+    captionEn: 'Found the treasure? Scan it',
+  ),
+  PosterTemplate(
+    id: 'char_rocket',
+    nameAr: 'الصاروخ',
+    nameEn: 'Rocket',
+    category: PosterCategory.characters,
+    scene: PosterScene.charRocket,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [PosterPalettes.night, PosterPalettes.navy, PosterPalettes.grape, PosterPalettes.sky, PosterPalettes.paper, PosterPalettes.lemon],
+    captionAr: 'امسحه وانطلق!',
+    captionEn: 'Scan it and blast off!',
+  ),
+  PosterTemplate(
+    id: 'char_teacher',
+    nameAr: 'الأستاذ',
+    nameEn: 'Teacher',
+    category: PosterCategory.characters,
+    scene: PosterScene.charTeacher,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'الدرس اليوم: امسح الرمز',
+    captionEn: 'Today\'s lesson: scan the code',
+  ),
+  PosterTemplate(
+    id: 'char_cactus',
+    nameAr: 'الصبّارة',
+    nameEn: 'Cactus',
+    category: PosterCategory.characters,
+    scene: PosterScene.charCactus,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [PosterPalettes.cream, PosterPalettes.lemon, PosterPalettes.paper, PosterPalettes.pink, PosterPalettes.sky, PosterPalettes.night],
+    captionAr: 'لا تلمسني… بس امسحني',
+    captionEn: 'Don\'t touch me… just scan me',
+  ),
+  PosterTemplate(
+    id: 'char_dog',
+    nameAr: 'الكلب',
+    nameEn: 'Puppy',
+    category: PosterCategory.characters,
+    scene: PosterScene.charDog,
+    sizes: [PosterSize.portrait, PosterSize.square, PosterSize.story],
+    character: Doodle.blob,
+    palettes: PosterPalettes.toon,
+    captionAr: 'جبتلك إشي… امسحه',
+    captionEn: 'I fetched you something… scan it',
   ),
 
   // ---------- فضول ----------

@@ -1930,3 +1930,580 @@ void _charPenguin(_Ctx x) {
     ..close();
   t.shape(w2, const Color(0xFF2B2F36));
 }
+
+// ---------------------- الدفعة الرابعة ----------------------
+
+const _kGold = Color(0xFFFFC94A);
+const _kKraft = Color(0xFFF7D9A6);
+const _kKraftDark = Color(0xFFE2B677);
+const _kBoard = Color(0xFF2F5D4E);
+const _kPot = Color(0xFFD9774B);
+const _kCoffee = Color(0xFF6B4226);
+
+/// لون مميّز للأشياء (إذا اللون الأساسي غامق زي الحبر بنستعمل برتقالي).
+Color _pop(_Ctx x) => x.pal.accent.computeLuminance() < 0.06 ? _kOrange : x.pal.accent;
+
+Path _line(Offset a, Offset b) => Path()
+  ..moveTo(a.dx, a.dy)
+  ..lineTo(b.dx, b.dy);
+
+/// ٢٤) كاسة قهوة بوجه، والرمز ملصق عليها.
+void _charCoffee(_Ctx x) {
+  final u = x.u;
+  final cap = _topCaption(x);
+  final story = x.aspect > 1.6;
+  final floor = x.h - (story ? 12 * u : 5 * u);
+  final avail = floor - cap.bottom - (story ? 26 * u : 20 * u);
+  final ch = math.min(avail, story ? 96 * u : 80 * u);
+  final cw = math.min(ch * 0.8, 62 * u);
+  final cx = 48 * u;
+  final top = floor - ch;
+  final t = _toon(x);
+  // الصحن.
+  t.shape(Path()..addOval(Rect.fromCenter(center: Offset(cx, floor), width: cw * 1.5, height: cw * 0.2)),
+      Colors.white);
+  // الإيد (المقبض) يمين.
+  final handle = Path()
+    ..addOval(Rect.fromLTWH(cx + cw * 0.36, top + ch * 0.22, cw * 0.34, ch * 0.38));
+  t.stroke(handle, w: cw * 0.09 + t.lw * 2);
+  t.stroke(handle, w: cw * 0.09, col: Colors.white);
+  // الجسم.
+  final cup = _pop(x);
+  final body = Path()
+    ..moveTo(cx - cw / 2, top)
+    ..lineTo(cx + cw / 2, top)
+    ..lineTo(cx + cw * 0.4, floor - ch * 0.06)
+    ..quadraticBezierTo(cx + cw * 0.38, floor - ch * 0.01, cx + cw * 0.3, floor - ch * 0.01)
+    ..lineTo(cx - cw * 0.3, floor - ch * 0.01)
+    ..quadraticBezierTo(cx - cw * 0.38, floor - ch * 0.01, cx - cw * 0.4, floor - ch * 0.06)
+    ..close();
+  t.shape(body, cup, w: t.lw * 1.15);
+  // الحافة والقهوة.
+  final rim = Rect.fromCenter(center: Offset(cx, top), width: cw * 1.04, height: cw * 0.2);
+  t.shape(Path()..addOval(rim), Colors.white);
+  t.fill(Path()..addOval(rim.deflate(cw * 0.05)), _kCoffee);
+  // البخار.
+  for (final k in [-0.22, 0.0, 0.22]) {
+    final sx = cx + cw * k;
+    final p = Path()
+      ..moveTo(sx, top - cw * 0.13)
+      ..cubicTo(sx - 3 * u, top - cw * 0.2, sx + 3 * u, top - cw * 0.25, sx, top - cw * 0.34);
+    t.stroke(p, w: t.lw * 1.1, col: x.pal.text.withValues(alpha: .45));
+  }
+  // الوجه.
+  _cuteFace(t, Offset(cx, top + ch * 0.17), cw * 0.62);
+  // الملصق = الرمز.
+  final s = math.min(cw * 0.64, ch * 0.64);
+  final plate = Rect.fromLTWH(cx - s / 2, top + ch * 0.29, s, s);
+  x.codePlate(plate, radius: 0.06, shadow: false);
+  // إيد بتلوّح.
+  final sh = Offset(cx - cw * 0.47, top + ch * 0.3);
+  final hand = Offset(cx - cw * 0.66, top + ch * 0.06);
+  t.tube(_armPath(sh, hand, bend: -0.25), cw * 0.07, cup);
+  _mitten(t, hand, cw * 0.075, cup);
+  x.sparkles([Offset(cx + cw * 0.62, top - 2 * u), Offset(cx - cw * 0.8, floor - 10 * u)], 2.4 * u);
+}
+
+/// ٢٥) صورة بولارويد للذكرى، الرمز هو الصورة.
+void _charPolaroid(_Ctx x) {
+  final u = x.u;
+  final cap = _topCaption(x);
+  final story = x.aspect > 1.6;
+  final floor = x.h - (story ? 10 * u : 4 * u);
+  final t = _toon(x);
+  // الحبة يسار تحت.
+  final bh = math.min(story ? 60 * u : 54 * u, (floor - cap.bottom) * 0.7);
+  final bw = bh * 0.62;
+  final box = Rect.fromLTWH(4 * u, floor - bh, bw, bh);
+  _floorShadow(x, Offset(box.center.dx, box.bottom - 0.5 * u), bw * 0.9);
+  final bean = _drawBean(t, box, x.pal.charFill, face: _Face.grin);
+  // الصورة.
+  final pw = math.min(story ? 56 * u : 58 * u, (floor - cap.bottom - 6 * u) / 1.22);
+  final ph = pw * 1.22;
+  final pc = Offset(math.min(96 * u - pw / 2, box.right + pw / 2 + 1 * u),
+      story ? cap.bottom + (floor - cap.bottom) * 0.42 : (cap.bottom + floor) / 2 - 2 * u);
+  const ang = 0.07;
+  // إيد ماسكة طرف الصورة.
+  final grip = Offset(pc.dx - pw * 0.5 + pw * 0.04, pc.dy + ph * 0.38);
+  t.tube(_armPath(bean.shoulderR, grip, bend: 0.1), bean.armW, x.pal.charFill);
+  final up = Offset(box.left + bw * 0.02, box.top - bh * 0.02);
+  t.tube(_armPath(bean.shoulderL, up, bend: -0.2), bean.armW, x.pal.charFill);
+  _peaceHand(t, up, bean.handR, x.pal.charFill, tilt: -0.2);
+  x.c.save();
+  x.c.translate(pc.dx, pc.dy);
+  x.c.rotate(ang);
+  final frame = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: pw, height: ph), Radius.circular(pw * 0.025));
+  x.c.drawRRect(frame.shift(Offset(pw * 0.03, pw * 0.035)), Paint()..color = x.pal.ink);
+  x.c.drawRRect(frame, Paint()..color = Colors.white);
+  x.c.drawRRect(frame, Paint()
+    ..color = x.pal.ink
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = x.lw);
+  final photo = Rect.fromLTWH(-pw / 2 + pw * 0.07, -ph / 2 + pw * 0.07, pw * 0.86, pw * 0.86);
+  x.c.drawRect(photo, Paint()
+    ..color = x.pal.ink.withValues(alpha: .25)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = x.lw * 0.5);
+  x.code(photo);
+  final ar = hasArabic(x.o.caption) || x.o.caption.trim().isEmpty;
+  x.text(ar ? 'ذكرى حلوة' : 'good times',
+      Rect.fromLTWH(-pw / 2 + pw * 0.08, photo.bottom + pw * 0.025, pw * 0.84, ph / 2 - photo.bottom - pw * 0.03),
+      maxSize: pw * 0.09, maxLines: 1, color: x.pal.ink, family: kHandFont);
+  // شريط لاصق فوق.
+  x.c.drawRect(
+      Rect.fromCenter(center: Offset(0, -ph / 2), width: pw * 0.3, height: pw * 0.08),
+      Paint()..color = _pop(x).withValues(alpha: .7));
+  x.c.restore();
+  _mitten(t, grip, bean.handR, x.pal.charFill);
+  x.sparkles([Offset(pc.dx + pw * 0.48, pc.dy - ph * 0.5), Offset(box.right + 2 * u, box.top - 4 * u)],
+      2.6 * u);
+}
+
+/// ٢٦) مكتوب طالع من ظرف، والرمز على الورقة.
+void _charEnvelope(_Ctx x) {
+  final u = x.u;
+  final cap = _topCaption(x);
+  final story = x.aspect > 1.6;
+  final floor = x.h - (story ? 12 * u : 4 * u);
+  final ew = story ? 86 * u : 80 * u;
+  final eh = ew * 0.56;
+  final cx = 50 * u;
+  final e = Rect.fromLTWH(cx - ew / 2, floor - eh, ew, eh);
+  final pocketY = e.top + eh * 0.25;
+  final s = math.min(story ? 58 * u : 48 * u, pocketY - cap.bottom - 10 * u);
+  final lw = s / 0.8;
+  final m = (lw - s) / 2;
+  final letter = Rect.fromLTRB(cx - lw / 2, pocketY - 1.5 * u - s - m, cx + lw / 2, e.top + eh * 0.85);
+  final t = _toon(x);
+  _floorShadow(x, Offset(cx, floor), ew * 1.05);
+  // الغطا المفتوح ورا.
+  t.shape(Path()
+    ..moveTo(e.left, e.top)
+    ..lineTo(cx, e.top - eh * 0.5)
+    ..lineTo(e.right, e.top)
+    ..close(), _kKraftDark);
+  t.shape(Path()..addRRect(RRect.fromRectAndRadius(e, Radius.circular(ew * 0.03))), _kKraftDark);
+  // الورقة.
+  t.shape(Path()..addRRect(RRect.fromRectAndRadius(letter, Radius.circular(lw * 0.03))), Colors.white);
+  final plate = Rect.fromLTWH(cx - s / 2, letter.top + m, s, s);
+  x.code(plate);
+  // أسطر تحت الرمز.
+  for (var i = 0; i < 2; i++) {
+    final y = plate.bottom + 2 * u + i * 2.5 * u;
+    if (y > pocketY) break;
+    t.stroke(_line(Offset(letter.left + m, y), Offset(letter.right - m - i * 8 * u, y)),
+        w: t.lw * 0.6, col: x.pal.ink.withValues(alpha: .3));
+  }
+  // جيبة الظرف قدام.
+  final pocket = Path()
+    ..moveTo(e.left, pocketY)
+    ..lineTo(cx, e.top + eh * 0.62)
+    ..lineTo(e.right, pocketY)
+    ..lineTo(e.right, e.bottom - ew * 0.03)
+    ..quadraticBezierTo(e.right, e.bottom, e.right - ew * 0.03, e.bottom)
+    ..lineTo(e.left + ew * 0.03, e.bottom)
+    ..quadraticBezierTo(e.left, e.bottom, e.left, e.bottom - ew * 0.03)
+    ..close();
+  t.shape(pocket, _kKraft, w: t.lw * 1.1);
+  _cuteFace(t, Offset(cx, e.top + eh * 0.76), ew * 0.32);
+  // إيدين ماسكين الورقة من الجنب.
+  for (final sd in [-1.0, 1.0]) {
+    final sh = Offset(cx + sd * ew * 0.47, e.top + eh * 0.45);
+    final hand = Offset(cx + sd * (lw / 2 + 0.3 * u), plate.center.dy + s * 0.15);
+    t.tube(_armPath(sh, hand, bend: sd * 0.25), ew * 0.045, _kKraft);
+    _mitten(t, hand, ew * 0.04, _kKraft);
+  }
+  // قلوب طايرة.
+  for (final (dx, dy, r) in [(-0.46, -0.2, 2.6), (0.47, -0.32, 2.0), (0.4, -0.05, 1.6)]) {
+    drawHeart(x.c, Offset(cx + ew * dx, e.top + eh * dy), r * u, _kHeart, x.pal.ink, x.lw * 0.6);
+  }
+}
+
+/// ٢٧) صندوق كنز مبسوط، والرمز طالع منه بلمعة.
+void _charTreasure(_Ctx x) {
+  final u = x.u;
+  final cap = _topCaption(x);
+  final story = x.aspect > 1.6;
+  final floor = x.h - (story ? 14 * u : 5 * u);
+  final cw = story ? 84 * u : 78 * u;
+  final ch = cw * 0.44;
+  final cx = 50 * u;
+  final body = Rect.fromLTWH(cx - cw / 2, floor - ch, cw, ch);
+  final s = math.min(story ? 58 * u : 48 * u, body.top - cap.bottom - 6 * u);
+  final plate = Rect.fromLTWH(cx - s / 2, body.top - s - 1.2 * u, s, s);
+  final t = _toon(x);
+  _floorShadow(x, Offset(cx, floor), cw * 1.15);
+  // الغطا المفتوح ورا.
+  final lid = Rect.fromLTWH(body.left - cw * 0.02, body.top - ch * 0.62, cw * 1.04, ch * 0.7);
+  t.shape(Path()..addRRect(RRect.fromRectAndCorners(lid,
+      topLeft: Radius.circular(cw * 0.22), topRight: Radius.circular(cw * 0.22),
+      bottomLeft: Radius.circular(cw * 0.02), bottomRight: Radius.circular(cw * 0.02))), _kWallet);
+  for (final k in [0.14, 0.86]) {
+    t.shape(Path()..addRect(Rect.fromLTWH(lid.left + lid.width * k - cw * 0.03, lid.top + ch * 0.06,
+        cw * 0.06, lid.height - ch * 0.06)), _kGold, w: t.lw * 0.7);
+  }
+  // لمعة.
+  final glow = plate.center;
+  for (var i = 0; i < 14; i++) {
+    final a = i * math.pi / 7 + 0.1;
+    final r = s * 0.95;
+    final ray = Path()
+      ..moveTo(glow.dx, glow.dy)
+      ..lineTo(glow.dx + math.cos(a - 0.09) * r, glow.dy + math.sin(a - 0.09) * r)
+      ..lineTo(glow.dx + math.cos(a + 0.09) * r, glow.dy + math.sin(a + 0.09) * r)
+      ..close();
+    x.c.drawPath(ray, Paint()..color = _kGold.withValues(alpha: .4));
+  }
+  x.codePlate(plate, radius: 0.06);
+  // الجسم.
+  t.shape(Path()..addRRect(RRect.fromRectAndRadius(body, Radius.circular(cw * 0.04))), _kWood,
+      w: t.lw * 1.15);
+  for (final k in [0.14, 0.86]) {
+    t.shape(Path()..addRect(Rect.fromLTWH(body.left + cw * k - cw * 0.03, body.top, cw * 0.06, ch)),
+        _kGold, w: t.lw * 0.7);
+  }
+  t.shape(Path()..addRect(Rect.fromLTWH(body.left, body.top, cw, ch * 0.14)), _kGold, w: t.lw * 0.7);
+  // القفل.
+  final lock = Rect.fromCenter(center: Offset(cx, body.top + ch * 0.2), width: cw * 0.1, height: ch * 0.24);
+  t.shape(Path()..addRRect(RRect.fromRectAndRadius(lock, Radius.circular(cw * 0.02))), _kGold);
+  t.dot(lock.center + Offset(0, ch * 0.02), cw * 0.012);
+  // الوجه.
+  final fy = body.top + ch * 0.55;
+  for (final sd in [-1.0, 1.0]) {
+    final ec = Offset(cx + sd * cw * 0.17, fy);
+    t.dot(ec, cw * 0.028);
+    t.dot(ec + Offset(cw * 0.008, -cw * 0.01), cw * 0.009, Colors.white);
+    t.fill(Path()..addOval(Rect.fromCenter(center: ec + Offset(sd * cw * 0.05, cw * 0.05),
+        width: cw * 0.07, height: cw * 0.03)), _kBlush.withValues(alpha: .6));
+  }
+  final mouth = Path()
+    ..moveTo(cx - cw * 0.1, fy + ch * 0.06)
+    ..quadraticBezierTo(cx, fy + ch * 0.32, cx + cw * 0.1, fy + ch * 0.06)
+    ..close();
+  t.shape(mouth, x.pal.ink, w: t.lw * 0.8);
+  t.fill(Path()..addOval(Rect.fromCenter(center: Offset(cx, fy + ch * 0.2), width: cw * 0.08, height: ch * 0.08)),
+      _kTongue);
+  // عملات.
+  final coins = [
+    (body.left - cw * 0.04, floor - 1.6 * u, 3.4),
+    (body.left + cw * 0.06, floor - 0.8 * u, 2.8),
+    (body.right + cw * 0.03, floor - 1.4 * u, 3.0),
+    (body.left + cw * 0.1, body.top - 1.8 * u, 2.6),
+    (body.right - cw * 0.1, body.top - 1.8 * u, 2.6),
+    (body.right - cw * 0.2, body.top - 1.2 * u, 2.2),
+  ];
+  for (final (px, py, r) in coins) {
+    final o = Offset(px, py);
+    t.shape(Path()..addOval(Rect.fromCenter(center: o, width: r * 2 * u, height: r * 1.7 * u)), _kGold,
+        w: t.lw * 0.7);
+    t.stroke(Path()..addOval(Rect.fromCenter(center: o, width: r * 1.1 * u, height: r * 0.9 * u)),
+        w: t.lw * 0.4, col: _kWallet.withValues(alpha: .6));
+  }
+  x.sparkles([plate.topLeft + Offset(-3 * u, -1 * u), plate.topRight + Offset(3 * u, 4 * u)], 2.6 * u);
+}
+
+/// ٢٨) صاروخ طالع، والرمز على جسمه.
+void _charRocket(_Ctx x) {
+  final u = x.u;
+  final story = x.aspect > 1.6;
+  final rnd = math.Random(11);
+  for (var i = 0; i < 28; i++) {
+    final p = Offset(rnd.nextDouble() * x.w, rnd.nextDouble() * x.h * 0.85);
+    drawStar(x.c, p, u * (0.6 + rnd.nextDouble() * 0.9), x.pal.accent2.withValues(alpha: .7),
+        Colors.transparent, 0, sparkle: true);
+  }
+  double top;
+  double cx;
+  if (story) {
+    top = _topCaption(x).bottom + 6 * u;
+    cx = 50 * u;
+  } else {
+    final tr = x.text(x.o.caption, Rect.fromLTWH(5 * u, 5 * u, 34 * u, x.h * 0.55),
+        maxSize: 7.5 * u, maxLines: 6, height: 1.35);
+    x.underline(tr);
+    top = 7 * u;
+    cx = 62 * u;
+  }
+  final bottom = x.h - 2 * u;
+  final rw = math.min(story ? 52 * u : 44 * u, (bottom - top) / 2.3);
+  final s = rw * 0.8;
+  final noseH = rw * 0.66;
+  final bodyTop = top + noseH;
+  final bodyBot = bodyTop + rw;
+  final t = _toon(x);
+  final pop = _pop(x);
+  // النار.
+  final fl = Path()
+    ..moveTo(cx - rw * 0.3, bodyBot)
+    ..quadraticBezierTo(cx - rw * 0.25, bodyBot + rw * 0.3, cx, bodyBot + rw * 0.55)
+    ..quadraticBezierTo(cx + rw * 0.25, bodyBot + rw * 0.3, cx + rw * 0.3, bodyBot)
+    ..close();
+  t.shape(fl, _kOrange);
+  t.fill(Path()
+    ..moveTo(cx - rw * 0.15, bodyBot)
+    ..quadraticBezierTo(cx - rw * 0.12, bodyBot + rw * 0.18, cx, bodyBot + rw * 0.32)
+    ..quadraticBezierTo(cx + rw * 0.12, bodyBot + rw * 0.18, cx + rw * 0.15, bodyBot)
+    ..close(), _kGlove);
+  // الجنحان.
+  for (final sd in [-1.0, 1.0]) {
+    final fin = Path()
+      ..moveTo(cx + sd * rw * 0.45, bodyBot - rw * 0.5)
+      ..quadraticBezierTo(cx + sd * rw * 0.85, bodyBot - rw * 0.25, cx + sd * rw * 0.85, bodyBot + rw * 0.18)
+      ..lineTo(cx + sd * rw * 0.45, bodyBot)
+      ..close();
+    t.shape(fin, pop);
+  }
+  // الجسم.
+  final body = Path()
+    ..moveTo(cx - rw / 2, bodyTop)
+    ..lineTo(cx + rw / 2, bodyTop)
+    ..lineTo(cx + rw * 0.46, bodyBot)
+    ..lineTo(cx - rw * 0.46, bodyBot)
+    ..close();
+  t.shape(body, _kRobot, w: t.lw * 1.15);
+  // الراس المدبب.
+  final nose = Path()
+    ..moveTo(cx - rw / 2, bodyTop)
+    ..cubicTo(cx - rw * 0.5, bodyTop - noseH * 0.55, cx - rw * 0.2, bodyTop - noseH * 0.9, cx, top)
+    ..cubicTo(cx + rw * 0.2, bodyTop - noseH * 0.9, cx + rw * 0.5, bodyTop - noseH * 0.55, cx + rw / 2, bodyTop)
+    ..close();
+  t.shape(nose, pop, w: t.lw * 1.15);
+  // الشباك والوجه.
+  final pc = Offset(cx, bodyTop - noseH * 0.36);
+  final pr = rw * 0.2;
+  t.shape(Path()..addOval(Rect.fromCircle(center: pc, radius: pr)), _kRobotDark);
+  t.shape(Path()..addOval(Rect.fromCircle(center: pc, radius: pr * 0.78)), x.pal.charFill);
+  _cuteFace(t, pc + Offset(0, -pr * 0.12), pr * 1.4);
+  final plate = Rect.fromLTWH(cx - s / 2, bodyTop + (rw - s) / 2, s, s);
+  x.codePlate(plate, radius: 0.05, shadow: false);
+  // دخان.
+  for (final (dx, dy, r) in [(-0.45, 0.42, 0.16), (0.42, 0.46, 0.14), (-0.2, 0.6, 0.11), (0.22, 0.62, 0.12)]) {
+    final o = Offset(cx + rw * dx, bodyBot + rw * dy);
+    if (o.dy + rw * r > x.h + 2 * u) continue;
+    t.shape(Path()..addOval(Rect.fromCircle(center: o, radius: rw * r)), Colors.white, w: t.lw * 0.7);
+  }
+}
+
+/// ٢٩) أستاذ بطاقية تخرّج بيأشر على الرمز عاللوح.
+void _charTeacher(_Ctx x) {
+  final u = x.u;
+  final cap = _topCaption(x);
+  final story = x.aspect > 1.6;
+  final floor = x.h - (story ? 10 * u : 3 * u);
+  final t = _toon(x);
+  // اللوح.
+  final bTop = cap.bottom + 3 * u;
+  final bBot = story ? floor - 36 * u : floor - 16 * u;
+  final board = Rect.fromLTRB(26 * u, bTop, 96 * u, bBot);
+  t.shape(Path()..addRRect(RRect.fromRectAndRadius(board.inflate(1.6 * u), Radius.circular(1.6 * u))), _kWood);
+  t.shape(Path()..addRect(board), _kBoard, w: t.lw * 0.7);
+  final s = math.min(board.height * 0.78, board.width * 0.64);
+  final plate = Rect.fromLTWH(board.right - s - 4 * u, board.center.dy - s / 2, s, s);
+  x.codePlate(plate, radius: 0.03, shadow: false);
+  // دبوس.
+  t.shape(Path()..addOval(Rect.fromCircle(center: Offset(plate.center.dx, plate.top + 0.2 * u), radius: 1.3 * u)),
+      const Color(0xFFE63946), w: t.lw * 0.6);
+  // خربشات طبشورة.
+  final chalk = Colors.white.withValues(alpha: .85);
+  final ar = hasArabic(x.o.caption) || x.o.caption.trim().isEmpty;
+  final left = Rect.fromLTRB(board.left + 2 * u, board.top + 2 * u, plate.left - 2 * u, board.bottom - 2 * u);
+  x.text(ar ? 'أ ب ت' : 'A B C', Rect.fromLTWH(left.left, left.top, left.width, 9 * u),
+      maxSize: 5.5 * u, maxLines: 1, color: chalk, family: kHandFont);
+  drawStar(x.c, Offset(left.center.dx, left.top + 14 * u), 2.4 * u, Colors.transparent, chalk, x.lw * 0.7);
+  // سهم طبشورة للرمز.
+  x.arrow(Offset(left.center.dx, left.top + 19 * u), Offset(plate.left - 1 * u, plate.center.dy - 6 * u),
+      color: chalk, bend: 0.6);
+  // الأستاذ.
+  final bh = math.min(story ? 72 * u : 56 * u, (floor - board.top) * 0.85);
+  final bw = bh * 0.62;
+  final box = Rect.fromLTWH(3 * u, floor - bh, bw, bh);
+  _floorShadow(x, Offset(box.center.dx, box.bottom - 0.5 * u), bw * 0.9);
+  final bean = _drawBean(t, box, x.pal.charFill, face: _Face.grin);
+  final b = bean.b;
+  // طاقية التخرج.
+  t.shape(Path()..addRect(Rect.fromPoints(b.p(0.27, -0.02), b.p(0.73, 0.085))), const Color(0xFF2B2F36));
+  final mortar = Path()
+    ..moveTo(b.p(0.5, -0.12).dx, b.p(0.5, -0.12).dy)
+    ..lineTo(b.p(1.02, -0.03).dx, b.p(1.02, -0.03).dy)
+    ..lineTo(b.p(0.5, 0.06).dx, b.p(0.5, 0.06).dy)
+    ..lineTo(b.p(-0.02, -0.03).dx, b.p(-0.02, -0.03).dy)
+    ..close();
+  t.shape(mortar, const Color(0xFF2B2F36));
+  t.stroke(Path()
+    ..moveTo(b.p(0.5, -0.03).dx, b.p(0.5, -0.03).dy)
+    ..lineTo(b.p(0.96, -0.01).dx, b.p(0.96, -0.01).dy)
+    ..lineTo(b.p(0.97, 0.12).dx, b.p(0.97, 0.12).dy), w: t.lw * 0.8, col: _kGold);
+  t.dot(b.p(0.97, 0.13), b.sx(0.035), _kGold);
+  // العصاية.
+  final hand = Offset(box.right + bw * 0.12, box.top + bh * 0.42);
+  final tip = Offset(plate.left - 0.6 * u, plate.center.dy + s * 0.12);
+  t.tube(_line(hand, tip), u * 0.9, _kWood);
+  t.tube(_armPath(bean.shoulderR, hand, bend: 0.15), bean.armW, x.pal.charFill);
+  _mitten(t, hand, bean.handR, x.pal.charFill);
+  final hand2 = Offset(box.left + bw * 0.16, box.top + bh * 0.72);
+  t.tube(_armPath(bean.shoulderL, hand2, bend: -0.1), bean.armW, x.pal.charFill);
+  _mitten(t, hand2, bean.handR, x.pal.charFill);
+}
+
+/// ٣٠) صبّارة بوجه جنب يافطة الرمز.
+void _charCactus(_Ctx x) {
+  final u = x.u;
+  final cap = _topCaption(x);
+  final story = x.aspect > 1.6;
+  final floor = x.h - (story ? 12 * u : 4 * u);
+  final t = _toon(x);
+  _floorShadow(x, Offset(50 * u, floor), 90 * u);
+  // اليافطة.
+  final s = math.min(story ? 50 * u : 42 * u, (floor - cap.bottom) * 0.5);
+  final plate = Rect.fromLTWH(96 * u - s, cap.bottom + (story ? 10 * u : 4 * u), s, s);
+  t.tube(_line(Offset(plate.center.dx, plate.bottom), Offset(plate.center.dx, floor)), u * 1.6, _kWood);
+  for (final k in [-1.0, 0.0, 1.0]) {
+    t.stroke(_line(Offset(plate.center.dx + k * 1.6 * u, floor), Offset(plate.center.dx + k * 2.6 * u, floor - 3 * u)),
+        w: t.lw * 0.8, col: _kTurtleDark);
+  }
+  x.codePlate(plate, radius: 0.06);
+  // الأصيص.
+  final cx = story ? 32 * u : 30 * u;
+  final pw = story ? 34 * u : 30 * u;
+  final potH = pw * 0.62;
+  final potTop = floor - potH;
+  // الصبّارة.
+  final cTop = math.max(cap.bottom + 8 * u, potTop - (story ? 78 * u : 56 * u));
+  final cw = pw * 0.62;
+  final body = RRect.fromRectAndRadius(
+      Rect.fromLTRB(cx - cw / 2, cTop, cx + cw / 2, potTop + 2 * u), Radius.circular(cw / 2));
+  // الإيدين.
+  final ah = potTop - cTop;
+  final armW = cw * 0.42;
+  final la = Path()
+    ..moveTo(cx - cw * 0.3, cTop + ah * 0.6)
+    ..lineTo(cx - cw * 0.95, cTop + ah * 0.6)
+    ..lineTo(cx - cw * 0.95, cTop + ah * 0.32);
+  t.tube(la, armW, _kTurtle);
+  final ra = Path()
+    ..moveTo(cx + cw * 0.3, cTop + ah * 0.48)
+    ..lineTo(cx + cw * 0.95, cTop + ah * 0.48)
+    ..lineTo(cx + cw * 0.95, cTop + ah * 0.26);
+  t.tube(ra, armW, _kTurtle);
+  t.shape(Path()..addRRect(body), _kTurtle, w: t.lw * 1.15);
+  // خطوط وشوك.
+  for (final k in [-0.22, 0.22]) {
+    t.stroke(_line(Offset(cx + cw * k, cTop + cw * 0.5), Offset(cx + cw * k, potTop)),
+        w: t.lw * 0.6, col: _kTurtleDark);
+  }
+  final rnd = math.Random(5);
+  for (var i = 0; i < 9; i++) {
+    final p = Offset(cx + (rnd.nextDouble() - 0.5) * cw * 0.8, cTop + cw * 0.9 + rnd.nextDouble() * (ah - cw));
+    t.stroke(_line(p, p + Offset(-0.8 * u, -0.8 * u)), w: t.lw * 0.5);
+    t.stroke(_line(p, p + Offset(0.8 * u, -0.8 * u)), w: t.lw * 0.5);
+  }
+  _cuteFace(t, Offset(cx, cTop + cw * 0.62), cw * 0.95);
+  // وردة.
+  final fc = Offset(cx + cw * 0.15, cTop + 0.6 * u);
+  for (var i = 0; i < 5; i++) {
+    final a = i * 2 * math.pi / 5;
+    t.shape(Path()..addOval(Rect.fromCircle(center: fc + Offset(math.cos(a), math.sin(a)) * 1.8 * u, radius: 1.5 * u)),
+        _kHeart, w: t.lw * 0.6);
+  }
+  t.shape(Path()..addOval(Rect.fromCircle(center: fc, radius: 1.2 * u)), _kGold, w: t.lw * 0.6);
+  // الأصيص قدام.
+  final pot = Path()
+    ..moveTo(cx - pw / 2, potTop)
+    ..lineTo(cx + pw / 2, potTop)
+    ..lineTo(cx + pw * 0.38, floor)
+    ..lineTo(cx - pw * 0.38, floor)
+    ..close();
+  t.shape(pot, _kPot, w: t.lw * 1.1);
+  t.shape(Path()..addRRect(RRect.fromRectAndRadius(
+      Rect.fromLTRB(cx - pw * 0.56, potTop - potH * 0.08, cx + pw * 0.56, potTop + potH * 0.2),
+      Radius.circular(pw * 0.04))), _kPot, w: t.lw * 1.1);
+  drawHeart(x.c, Offset(cx, potTop + potH * 0.58), 2.6 * u, Colors.white, x.pal.ink, x.lw * 0.6);
+  // سهم من الصبارة لليافطة.
+  x.arrow(Offset(cx + cw * 1.2, cTop + ah * 0.1), Offset(plate.left - 2 * u, plate.center.dy), bend: -0.8);
+}
+
+/// ٣١) كلب قاعد جايب الرمز.
+void _charDog(_Ctx x) {
+  final u = x.u;
+  final cap = _topCaption(x);
+  final story = x.aspect > 1.6;
+  final floor = x.h - (story ? 12 * u : 4 * u);
+  final avail = floor - cap.bottom - 4 * u;
+  final s = math.min(story ? 58 * u : 50 * u, avail * 0.56);
+  final cx = 50 * u;
+  final plate = Rect.fromLTWH(cx - s / 2, floor - s - 1 * u, s, s);
+  final t = _toon(x);
+  const fur = Color(0xFFF2E2C9);
+  const spot = Color(0xFFB98552);
+  _floorShadow(x, Offset(cx, floor), s * 1.8);
+  // الذيل.
+  final tail = Path()
+    ..moveTo(cx + s * 0.5, floor - s * 0.35)
+    ..quadraticBezierTo(cx + s * 0.95, floor - s * 0.4, cx + s * 0.9, floor - s * 0.85);
+  t.tube(tail, s * 0.1, fur);
+  for (final k in [0.0, 1.0]) {
+    t.stroke(Path()
+      ..addArc(Rect.fromCircle(center: Offset(cx + s * 0.9, floor - s * 0.85), radius: s * (0.16 + k * 0.08)),
+          -1.2, 1.0), w: t.lw * 0.7, col: x.pal.text.withValues(alpha: .45));
+  }
+  // الجسم.
+  final body = Rect.fromCenter(center: Offset(cx, plate.top + s * 0.25), width: s * 1.15, height: s * 1.0);
+  t.shape(Path()..addOval(body), fur, w: t.lw * 1.15);
+  // الإجرين الورا.
+  for (final sd in [-1.0, 1.0]) {
+    t.shape(Path()..addOval(Rect.fromCenter(center: Offset(cx + sd * s * 0.52, floor - s * 0.06),
+        width: s * 0.34, height: s * 0.16)), fur);
+  }
+  x.codePlate(plate, radius: 0.07);
+  // الكفوف على طرف الرمز.
+  for (final sd in [-1.0, 1.0]) {
+    final paw = Offset(cx + sd * s * 0.28, plate.top + s * 0.005);
+    t.shape(Path()..addOval(Rect.fromCenter(center: paw, width: s * 0.2, height: s * 0.11)), fur);
+    for (final k in [-0.04, 0.0, 0.04]) {
+      t.stroke(_line(paw + Offset(s * k, -s * 0.005), paw + Offset(s * k, s * 0.035)), w: t.lw * 0.5);
+    }
+  }
+  // الراس.
+  final hc = Offset(cx, plate.top - s * 0.34);
+  final hw = s * 0.82;
+  final hh = s * 0.64;
+  for (final sd in [-1.0, 1.0]) {
+    final ear = Path()
+      ..moveTo(hc.dx + sd * hw * 0.3, hc.dy - hh * 0.42)
+      ..quadraticBezierTo(hc.dx + sd * hw * 0.78, hc.dy - hh * 0.5, hc.dx + sd * hw * 0.66, hc.dy + hh * 0.3)
+      ..quadraticBezierTo(hc.dx + sd * hw * 0.52, hc.dy + hh * 0.36, hc.dx + sd * hw * 0.4, hc.dy - hh * 0.05)
+      ..close();
+    t.shape(ear, spot);
+  }
+  final head = Path()..addOval(Rect.fromCenter(center: hc, width: hw, height: hh));
+  t.shape(head, fur, w: t.lw * 1.15);
+  t.fill(Path()..addOval(Rect.fromCenter(center: hc + Offset(-hw * 0.2, -hh * 0.1), width: hw * 0.26, height: hh * 0.3)),
+      spot.withValues(alpha: .55));
+  // البوز.
+  final mz = hc + Offset(0, hh * 0.2);
+  t.shape(Path()..addOval(Rect.fromCenter(center: mz, width: hw * 0.42, height: hh * 0.34)), Colors.white,
+      w: t.lw * 0.8);
+  // اللسان.
+  final tg = Path()
+    ..addRRect(RRect.fromRectAndRadius(
+        Rect.fromLTWH(mz.dx - hw * 0.05, mz.dy + hh * 0.05, hw * 0.1, hh * 0.22), Radius.circular(hw * 0.05)));
+  t.shape(tg, _kTongue, w: t.lw * 0.7);
+  t.shape(Path()..addOval(Rect.fromCenter(center: mz + Offset(0, -hh * 0.06), width: hw * 0.13, height: hh * 0.09)),
+      x.pal.ink, w: t.lw * 0.5);
+  t.stroke(Path()
+    ..moveTo(mz.dx - hw * 0.1, mz.dy + hh * 0.04)
+    ..quadraticBezierTo(mz.dx, mz.dy + hh * 0.12, mz.dx + hw * 0.1, mz.dy + hh * 0.04), w: t.lw * 0.8);
+  for (final sd in [-1.0, 1.0]) {
+    final e = hc + Offset(sd * hw * 0.2, -hh * 0.12);
+    t.dot(e, hw * 0.045);
+    t.dot(e + Offset(hw * 0.015, -hw * 0.015), hw * 0.015, Colors.white);
+    t.fill(Path()..addOval(Rect.fromCenter(center: e + Offset(sd * hw * 0.08, hh * 0.2),
+        width: hw * 0.12, height: hh * 0.06)), _kBlush.withValues(alpha: .6));
+  }
+  // طوق.
+  t.shape(Path()..addRRect(RRect.fromRectAndRadius(
+      Rect.fromCenter(center: hc + Offset(0, hh * 0.5), width: hw * 0.6, height: hh * 0.12),
+      Radius.circular(hh * 0.06))), _pop(x), w: t.lw * 0.8);
+  x.sparkles([Offset(cx - s * 0.75, plate.top - s * 0.55), Offset(cx + s * 0.75, plate.top - s * 0.6)], 2.4 * u);
+}

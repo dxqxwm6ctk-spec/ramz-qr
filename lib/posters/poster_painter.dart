@@ -172,6 +172,22 @@ void paintPoster(
       _charHeart(x);
     case PosterScene.charPenguin:
       _charPenguin(x);
+    case PosterScene.charCoffee:
+      _charCoffee(x);
+    case PosterScene.charPolaroid:
+      _charPolaroid(x);
+    case PosterScene.charEnvelope:
+      _charEnvelope(x);
+    case PosterScene.charTreasure:
+      _charTreasure(x);
+    case PosterScene.charRocket:
+      _charRocket(x);
+    case PosterScene.charTeacher:
+      _charTeacher(x);
+    case PosterScene.charCactus:
+      _charCactus(x);
+    case PosterScene.charDog:
+      _charDog(x);
   }
 }
 

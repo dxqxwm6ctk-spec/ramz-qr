@@ -170,6 +170,12 @@ void main() {
         final png = await renderPosterPng(t, item, o,
             pixelRatio: t.isPrint ? 0.3 : 0.6);
         File('${dir.path}/${t.id}.png').writeAsBytesSync(png);
+        if (Platform.environment['POSTER_ALL_SIZES'] != null) {
+          for (final sz in t.sizes) {
+            final p2 = await renderPosterPng(t, item, o.copyWith(size: sz), pixelRatio: 0.5);
+            File('${dir.path}/${t.id}__${sz.name}.png').writeAsBytesSync(p2);
+          }
+        }
       }
     });
   }, skip: samples == null);
