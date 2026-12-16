@@ -1,0 +1,34 @@
+# ينشئ منتجات رَمز برو في App Store Connect. بالوضع الافتراضي بيعرض الخطة بس.
+name: App Store products
+
+on:
+  workflow_dispatch:
+    inputs:
+      create:
+        description: 'Type CREATE to really create the products. Anything else is a dry run.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  products:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          CREATE: ${{ github.event.inputs.create }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          KEY_PATH="$RUNNER_TEMP/key.p8"
+          printf '%s\n' "$PRIVATE_KEY" | sed 's/\\n/\n/g' | tr -d '\r' > "$KEY_PATH"
+          FLAG=""
+          if [ "$CREATE" = "CREATE" ]; then FLAG="--create"; fi
+          python3 .github/scripts/asc_products.py "$KEY_ID" "$ISSUER_ID" "$KEY_PATH" com.alhasan.ramz $FLAG
+          rm -f "$KEY_PATH"
