@@ -21,6 +21,10 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RamzWifi") {
       RamzWifi.register(with: registrar)
     }
+    // معاينات برو: نعرف بالسكرين شوت وتسجيل الشاشة.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RamzCapture") {
+      RamzCapture.register(with: registrar)
+    }
   }
 }
 
@@ -122,5 +126,61 @@ final class RamzWifi: NSObject, FlutterPlugin {
       map["detail"] = detail
     }
     return map
+  }
+}
+
+/// لقطات الشاشة وتسجيلها على القناة "ramz/capture" (الجانب الثاني في lib/native/capture_guard.dart).
+///
+/// iOS ما بيسمح نمنع السكرين شوت، فبنبلّغ Dart بعد ما ينعمل ("screenshot")
+/// عشان يعرض رسالة برو، وبنبلّغه لما الشاشة تنسجّل أو تنعكس ("captured").
+final class RamzCapture: NSObject, FlutterPlugin {
+  private static let channelName = "ramz/capture"
+  private let channel: FlutterMethodChannel
+
+  init(channel: FlutterMethodChannel) {
+    self.channel = channel
+    super.init()
+    let center = NotificationCenter.default
+    center.addObserver(
+      self, selector: #selector(didTakeScreenshot),
+      name: UIApplication.userDidTakeScreenshotNotification, object: nil)
+    center.addObserver(
+      self, selector: #selector(captureChanged),
+      name: UIScreen.capturedDidChangeNotification, object: nil)
+  }
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: channelName, binaryMessenger: registrar.messenger())
+    let instance = RamzCapture(channel: channel)
+    registrar.addMethodCallDelegate(instance, channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "isCaptured":
+      result(RamzCapture.isCaptured())
+    case "setSecure":
+      // أندرويد بس.
+      result(true)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private static func isCaptured() -> Bool {
+    for scene in UIApplication.shared.connectedScenes {
+      if let s = scene as? UIWindowScene, s.screen.isCaptured { return true }
+    }
+    return false
+  }
+
+  @objc private func didTakeScreenshot() {
+    DispatchQueue.main.async { self.channel.invokeMethod("screenshot", arguments: nil) }
+  }
+
+  @objc private func captureChanged() {
+    DispatchQueue.main.async {
+      self.channel.invokeMethod("captured", arguments: RamzCapture.isCaptured())
+    }
   }
 }

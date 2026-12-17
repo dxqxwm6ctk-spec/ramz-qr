@@ -47,6 +47,7 @@ class PosterThumb extends StatelessWidget {
     required this.template,
     required this.item,
     this.watermark = false,
+    this.guard = false,
     this.palette = 0,
     this.radius = 14,
   });
@@ -54,6 +55,9 @@ class PosterThumb extends StatelessWidget {
   final PosterTemplate template;
   final QrItem item;
   final bool watermark;
+
+  /// علامة "رَمز برو" ورمز ما بينقرا (معاينة برو للمجاني).
+  final bool guard;
   final int palette;
   final double radius;
 
@@ -72,6 +76,7 @@ class PosterThumb extends StatelessWidget {
             item: item,
             options: o,
             watermark: watermark,
+            guard: guard,
           ),
         ),
       ),
@@ -121,9 +126,10 @@ class ProCompare extends StatelessWidget {
             child: _Side(
               pro: true,
               label: tr('برو', 'Pro'),
-              note: tr('قالب فاخر، شعارك، بدون علامة',
-                  'Premium template, your logo, no mark'),
-              child: PosterThumb(template: proT, item: pro),
+              note: tr('قالب فاخر وشعارك، وبتحفظه بدون علامة',
+                  'Premium template, your logo, saved with no mark'),
+              child: PosterThumb(
+                  template: proT, item: pro, guard: !Pro.instance.isPro),
             ),
           ),
         ]),
@@ -216,7 +222,11 @@ class ProGallery extends StatelessWidget {
             final t = list[i];
             return Column(children: [
               Expanded(
-                child: PosterThumb(template: t, item: item, radius: 12),
+                child: PosterThumb(
+                    template: t,
+                    item: item,
+                    radius: 12,
+                    guard: !Pro.instance.isPro),
               ),
               SizedBox(height: 6),
               Text(t.name,
@@ -240,6 +250,9 @@ class ProTable extends StatelessWidget {
             (t) => !_proCategory(t.category) || kFreeTemplateIds.contains(t.id))
         .length;
     final allTemplates = kPosterTemplates.length;
+    final biz = kPosterTemplates.where((t) => t.category.isBusiness);
+    final allBiz = biz.length;
+    final freeBiz = biz.where((t) => kFreeTemplateIds.contains(t.id)).length;
     final rows = <(String, String, String)>[
       (tr('مسح وإنشاء الرموز', 'Scan and create codes'), '✓', '✓'),
       (
@@ -253,10 +266,11 @@ class ProTable extends StatelessWidget {
         tr(arDigits('$allTemplates'), '$allTemplates'),
       ),
       (
-        tr('قوالب احترافية للمحلات', 'Business templates'),
-        tr('٢', '2'),
-        tr('كلها', 'All')
+        tr('قوالب الشغل والمحلات والمناسبات', 'Work, shop and event templates'),
+        tr(arDigits('$freeBiz'), '$freeBiz'),
+        tr(arDigits('$allBiz'), '$allBiz'),
       ),
+      (tr('تصميم من الصفر', 'Design from scratch'), tr('تجربة', 'Try'), '✓'),
       (tr('شعار بنص الرمز', 'Logo inside the code'), '–', '✓'),
       (tr('ألوان وتدرّجات وأشكال', 'Colours, gradients, shapes'), '–', '✓'),
       (tr('بدون علامة رَمز', 'No Ramz mark'), '–', '✓'),

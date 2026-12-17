@@ -56,6 +56,7 @@ enum ProFeature {
   lock,
   backup,
   folders,
+  design,
 }
 
 extension ProFeatureInfo on ProFeature {
@@ -81,6 +82,8 @@ extension ProFeatureInfo on ProFeature {
         ProFeature.folders => tr(
             'أكثر من ${arDigits('$kFreeFolders')} مجلدات من برو',
             'More than $kFreeFolders folders is part of Pro'),
+        ProFeature.design => tr('حفظ ومشاركة التصميم من الصفر من برو',
+            'Saving and sharing your own designs is part of Pro'),
       };
 }
 

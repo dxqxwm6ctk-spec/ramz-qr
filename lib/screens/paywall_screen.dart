@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/pro.dart';
+import '../native/capture_guard.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../widgets/pro_preview.dart';
@@ -172,10 +173,12 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   if (_pro.isPro) _status() else _plans(),
                   if (!_pro.isPro) ...[
                     SizedBox(height: 22),
-                    ProCompare(),
+                    ProCaptureGuard(
+                        active: true, prompt: false, child: ProCompare()),
                   ],
                   SizedBox(height: 22),
-                  ProGallery(),
+                  ProCaptureGuard(
+                      active: !_pro.isPro, prompt: false, child: ProGallery()),
                   SizedBox(height: 22),
                   ProTable(),
                   SizedBox(height: 12),

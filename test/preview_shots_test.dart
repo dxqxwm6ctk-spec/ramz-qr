@@ -12,11 +12,14 @@ import 'package:ramz_qr/data/history_store.dart';
 import 'package:ramz_qr/data/pro.dart';
 import 'package:ramz_qr/data/qr_item.dart';
 import 'package:ramz_qr/data/settings.dart';
+import 'package:ramz_qr/design/design_samples.dart';
 import 'package:ramz_qr/screens/create_screen.dart';
+import 'package:ramz_qr/screens/design_editor_screen.dart';
 import 'package:ramz_qr/screens/home_shell.dart';
 import 'package:ramz_qr/screens/nav.dart';
 import 'package:ramz_qr/screens/paywall_screen.dart';
 import 'package:ramz_qr/screens/poster_studio_screen.dart';
+import 'package:ramz_qr/posters/poster_templates.dart';
 import 'package:ramz_qr/screens/result_screen.dart';
 import 'package:ramz_qr/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -168,8 +171,11 @@ void main() {
         await phone(tester);
         await tester.pumpWidget(_wrap(PosterStudioScreen(item: links(lang)), lang));
         await settle(tester);
-        await tester.tap(find.text(lang == 'en' ? 'Elegant menu' : 'منيو أنيق'));
-        await settle(tester);
+        final menu = find.text(lang == 'en' ? 'Elegant menu' : 'منيو أنيق');
+        if (menu.evaluate().isNotEmpty) {
+          await tester.tap(menu.first);
+          await settle(tester);
+        }
         await shot(tester, '$lang-studio');
       }, skip: !on);
 
@@ -190,6 +196,49 @@ void main() {
         await tester.pumpWidget(_wrap(const ResultScreen(itemId: 'p-links'), lang));
         await settle(tester);
         await shot(tester, '$lang-result');
+      }, skip: !on);
+
+      testWidgets('editor starter', (tester) async {
+        await phone(tester);
+        await tester.pumpWidget(_wrap(DesignEditorScreen(item: links(lang)), lang));
+        await settle(tester);
+        await shot(tester, '$lang-editor-start');
+      }, skip: !on);
+
+      testWidgets('editor sample selected', (tester) async {
+        await phone(tester);
+        await tester.pumpWidget(_wrap(
+            DesignEditorScreen(
+                item: links(lang),
+                initial: sampleOpeningDesign('p-links'),
+                selected: 'deal'),
+            lang));
+        await settle(tester);
+        await shot(tester, '$lang-editor-sample');
+      }, skip: !on);
+
+      testWidgets('editor portrait pro', (tester) async {
+        await phone(tester);
+        Pro.instance.debugOverride = true;
+        addTearDown(() => Pro.instance.debugOverride = false);
+        await tester.pumpWidget(_wrap(
+            DesignEditorScreen(
+                item: links(lang),
+                initial: sampleOpeningDesign('p-links', size: PosterSize.portrait),
+                selected: 'title'),
+            lang));
+        await settle(tester);
+        await shot(tester, '$lang-editor-pro');
+      }, skip: !on);
+
+      testWidgets('studio work fields', (tester) async {
+        await phone(tester, h: 6400);
+        await tester.pumpWidget(_wrap(PosterStudioScreen(item: links(lang)), lang));
+        await settle(tester);
+        final chip = find.text(lang == 'en' ? 'Work & jobs' : 'شغل ووظائف');
+        await tester.tap(chip.first);
+        await settle(tester);
+        await shot(tester, '$lang-studio-work');
       }, skip: !on);
 
       testWidgets('tools', (tester) async {

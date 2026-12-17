@@ -10,6 +10,7 @@ import '../data/qr_content.dart';
 import '../data/qr_item.dart';
 import '../data/secret_message.dart';
 import '../l10n.dart';
+import '../native/capture_guard.dart';
 import '../theme.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/common.dart';
@@ -2397,10 +2398,15 @@ class _AnimatedQr extends StatelessWidget {
         duration: Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,
         builder: (_, s, __) => Center(
-          child: QrDesignView(
-            data: data,
-            style: s,
-            semanticLabel: tr('معاينة الرمز', 'Code preview'),
+          child: ProCaptureGuard(
+            active: !Pro.instance.isPro && s.usesPro,
+            feature: ProFeature.styling,
+            child: QrDesignView(
+              data: data,
+              style: s,
+              semanticLabel: tr('معاينة الرمز', 'Code preview'),
+              guard: !Pro.instance.isPro && s.usesPro,
+            ),
           ),
         ),
       ),

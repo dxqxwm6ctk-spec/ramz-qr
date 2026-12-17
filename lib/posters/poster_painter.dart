@@ -31,6 +31,7 @@ class PosterPainter extends CustomPainter {
     this.logo,
     this.codeLogo,
     this.watermark = false,
+    this.guard = false,
   });
 
   final PosterTemplate template;
@@ -46,12 +47,19 @@ class PosterPainter extends CustomPainter {
   /// علامة "صُمّم برَمز" الصغيرة (للنسخة المجانية).
   final bool watermark;
 
+  /// معاينة قالب برو للمجاني: علامة "رَمز برو" مكررة، والرمز ما بينقرا
+  /// من لقطة شاشة.
+  final bool guard;
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    paintPoster(canvas, size, template, item, options,
-        logo: logo, codeLogo: codeLogo, watermark: watermark);
+    withScrambledQr(
+        guard,
+        () => paintPoster(canvas, size, template, item, options,
+            logo: logo, codeLogo: codeLogo, watermark: watermark));
+    if (guard) paintProTiles(canvas, size);
     canvas.restore();
   }
 
@@ -62,7 +70,8 @@ class PosterPainter extends CustomPainter {
       old.options != options ||
       old.logo != logo ||
       old.codeLogo != codeLogo ||
-      old.watermark != watermark;
+      old.watermark != watermark ||
+      old.guard != guard;
 }
 
 /// يصدّر البوستر كصورة PNG بالمقاس الكامل (A4 = 2480×3508، ستوري = 1080×1920،

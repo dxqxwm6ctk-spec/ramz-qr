@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -58,6 +59,58 @@ bool hasArabic(String s) => RegExp(r'[؀-ۿ]').hasMatch(s);
 TextDirection textDirFor(String s) =>
     hasArabic(s) ? TextDirection.rtl : TextDirection.ltr;
 
+/// معاينة برو للمجاني: بنقلب جزء صغير من نقاط الرمز عشان شكله يضل
+/// زي ما هو، بس لقطة الشاشة ما تنقرا.
+bool _scrambleQr = false;
+
+/// يرسم [paint] والرمز مخرّب إذا [on].
+void withScrambledQr(bool on, void Function() paint) {
+  if (!on) return paint();
+  final prev = _scrambleQr;
+  _scrambleQr = true;
+  try {
+    paint();
+  } finally {
+    _scrambleQr = prev;
+  }
+}
+
+bool _flipCell(int r, int c) => (r * 92821 + c * 68917 + r * c * 31) % 997 < 120;
+
+/// علامة "رَمز برو" مكررة بالمايل على كل المعاينة.
+void paintProTiles(Canvas canvas, Size size) {
+  final w = size.width, h = size.height;
+  final fs = math.max(10.0, math.min(w, h) * 0.06);
+  final tp = TextPainter(
+    text: TextSpan(
+      text: tr('رَمز برو', 'RAMZ PRO'),
+      style: TextStyle(
+        fontFamily: 'Readex',
+        fontSize: fs,
+        fontWeight: FontWeight.w700,
+        color: const Color(0x3DFFFFFF),
+        letterSpacing: isEn ? fs * 0.08 : 0,
+        shadows: const [Shadow(color: Color(0x33000000), blurRadius: 2)],
+      ),
+    ),
+    textDirection: TextDirection.rtl,
+  )..layout();
+  final stepX = tp.width + fs * 2.2, stepY = fs * 3.2;
+  canvas.save();
+  canvas.clipRect(Offset.zero & size);
+  canvas.translate(w / 2, h / 2);
+  canvas.rotate(-0.5);
+  final span = math.sqrt(w * w + h * h) / 2 + stepX;
+  var row = 0;
+  for (var y = -span; y <= span; y += stepY, row++) {
+    final shift = row.isEven ? 0.0 : stepX / 2;
+    for (var x = -span - shift; x <= span; x += stepX) {
+      tp.paint(canvas, Offset(x, y - tp.height / 2));
+    }
+  }
+  canvas.restore();
+}
+
 /// يرسم نقاط الرمز وعيونه وشعاره داخل [rect] (بدون الخلفية).
 void paintQrCode(
   Canvas canvas,
@@ -105,7 +158,10 @@ void paintQrCode(
   final path = Path();
   for (var r = 0; r < n; r++) {
     for (var c = 0; c < n; c++) {
-      if (inFinder(r, c) || inLogo(r, c) || !matrix.dark[r][c]) continue;
+      final dark = _scrambleQr && _flipCell(r, c)
+          ? !matrix.dark[r][c]
+          : matrix.dark[r][c];
+      if (inFinder(r, c) || inLogo(r, c) || !dark) continue;
       final cell = Rect.fromLTWH(o.dx + c * m, o.dy + r * m, m, m);
       switch (style.shape) {
         case QrShape.square:
@@ -398,15 +454,22 @@ class _DesignPainter extends CustomPainter {
   final QrMatrix matrix;
   final QrStyle style;
   final ui.Image? logo;
-  _DesignPainter(this.matrix, this.style, this.logo);
+  final bool guard;
+  _DesignPainter(this.matrix, this.style, this.logo, {this.guard = false});
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      paintQrDesign(canvas, size, matrix, style, logoImage: logo);
+  void paint(Canvas canvas, Size size) {
+    withScrambledQr(guard,
+        () => paintQrDesign(canvas, size, matrix, style, logoImage: logo));
+    if (guard) paintProTiles(canvas, size);
+  }
 
   @override
   bool shouldRepaint(_DesignPainter old) =>
-      old.matrix != matrix || old.style != style || old.logo != logo;
+      old.matrix != matrix ||
+      old.style != style ||
+      old.logo != logo ||
+      old.guard != guard;
 }
 
 /// عرض الرمز بتصميمه الكامل (يحسب ارتفاعه من عرضه).
@@ -415,11 +478,15 @@ class QrDesignView extends StatelessWidget {
   final QrStyle style;
   final String? semanticLabel;
 
+  /// معاينة برو للمجاني: علامة مكررة ورمز ما بينقرا من لقطة شاشة.
+  final bool guard;
+
   const QrDesignView({
     super.key,
     required this.data,
     required this.style,
     this.semanticLabel,
+    this.guard = false,
   });
 
   @override
@@ -450,7 +517,8 @@ class QrDesignView extends StatelessWidget {
           listenable: LogoStore.instance,
           builder: (context, _) => CustomPaint(
             painter: _DesignPainter(
-                matrix, style, LogoStore.instance.image(style.logoFile)),
+                matrix, style, LogoStore.instance.image(style.logoFile),
+                guard: guard),
           ),
         ),
       ),

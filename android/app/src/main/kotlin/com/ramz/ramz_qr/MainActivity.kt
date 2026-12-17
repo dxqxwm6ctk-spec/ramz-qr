@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.WindowManager
 import android.webkit.MimeTypeMap
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -67,6 +68,25 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
         sharedImageChannel = imageChannel
+
+        // معاينات برو: منع لقطات الشاشة بس وإحنا على شاشتها (lib/native/capture_guard.dart).
+        MethodChannel(messenger, CAPTURE_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "setSecure" -> {
+                    val on = call.arguments == true
+                    runOnUiThread {
+                        if (on) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        }
+                    }
+                    result.success(true)
+                }
+                "isCaptured" -> result.success(false)
+                else -> result.notImplemented()
+            }
+        }
 
         MethodChannel(messenger, WIFI_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
@@ -164,6 +184,7 @@ class MainActivity : FlutterFragmentActivity() {
         private const val TAG = "Ramz"
         private const val SHARED_IMAGE_CHANNEL = "ramz/shared_image"
         private const val WIFI_CHANNEL = "ramz/wifi"
+        private const val CAPTURE_CHANNEL = "ramz/capture"
 
         /** أكبر صورة بنقبلها (أكبر من هيك أكيد مش لقطة شاشة لرمز). */
         private const val MAX_IMAGE_BYTES = 40L * 1024 * 1024

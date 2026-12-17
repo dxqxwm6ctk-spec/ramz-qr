@@ -15,11 +15,13 @@ import '../data/pro.dart';
 import '../data/settings.dart';
 import '../data/qr_item.dart';
 import '../l10n.dart';
+import '../native/capture_guard.dart';
 import '../posters/poster_painter.dart';
 import '../posters/poster_templates.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/qr_view.dart';
+import 'design_editor_screen.dart';
 import 'paywall_screen.dart';
 
 /// استوديو التصاميم: يحوّل رمز من رموز المستخدم لبوستر أو ملصق أو خلفية.
@@ -383,6 +385,13 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                 height: 22,
                 child: CircularProgressIndicator(
                     strokeWidth: 2.4, color: AppColors.accent),
+              )
+            else if (_item != null)
+              IconBtn(
+                icon: Icons.draw_outlined,
+                label: tr('تصميم من الصفر', 'Design from scratch'),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => DesignEditorScreen(item: _item))),
               ),
           ],
         ),
@@ -509,7 +518,12 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
         final previewH = (c.maxHeight * 0.4).clamp(200.0, 520.0);
         return Column(
           children: [
-            SizedBox(height: previewH, child: _preview()),
+            SizedBox(
+                height: previewH,
+                child: ProCaptureGuard(
+                    active: _locked(_t),
+                    feature: ProFeature.templates,
+                    child: _preview())),
             SizedBox(height: 10),
             Expanded(
               child: ListView(
@@ -529,7 +543,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
       });
 
   Widget _posterPaint(PosterTemplate t, PosterOptions o,
-          {bool watermark = false}) =>
+          {bool watermark = false, bool guard = false}) =>
       ListenableBuilder(
         listenable: LogoStore.instance,
         builder: (context, _) => CustomPaint(
@@ -542,6 +556,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                 : null,
             codeLogo: LogoStore.instance.image(_item!.style.logoFile),
             watermark: watermark,
+            guard: guard,
           ),
         ),
       );
@@ -584,7 +599,8 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                 children: [
                   if (transparent) CustomPaint(painter: _Checker()),
                   RepaintBoundary(
-                      child: _posterPaint(_t, o, watermark: !_pro)),
+                      child: _posterPaint(_t, o,
+                          watermark: !_pro, guard: _locked(_t))),
                   if (_locked(_t))
                     PositionedDirectional(
                         top: 10, end: 10, child: ProBadge()),

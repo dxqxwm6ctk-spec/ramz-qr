@@ -17,6 +17,7 @@ import 'create_screen.dart';
 import 'history_screen.dart';
 import 'nav.dart';
 import 'paywall_screen.dart';
+import 'design_editor_screen.dart';
 import 'poster_studio_screen.dart';
 import 'qr_info_screen.dart';
 import 'scan_screen.dart';
@@ -76,6 +77,13 @@ class ToolsScreen extends StatelessWidget {
             sliver: SliverToBoxAdapter(
               child: _StudioHero(
                   onTap: () => _push(context, PosterStudioScreen())),
+            ),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+            sliver: SliverToBoxAdapter(
+              child: _ScratchCard(
+                  onTap: () => _push(context, DesignEditorScreen())),
             ),
           ),
           SliverPadding(
@@ -495,6 +503,74 @@ class _StudioHero extends StatelessWidget {
               ),
               child: Icon(Icons.palette_outlined,
                   size: 40, color: AppColors.lime),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// بطاقة "صمّم من الصفر" (برو، والمجاني بيجرّب).
+class _ScratchCard extends StatelessWidget {
+  final VoidCallback onTap;
+  const _ScratchCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tap(
+      onTap: onTap,
+      semanticLabel: tr('تصميم من الصفر', 'Design from scratch'),
+      child: Container(
+        padding: EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.s1,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFB57BFF), Color(0xFFFF5C8A)],
+                ),
+              ),
+              child: Icon(Icons.draw_outlined, size: 26, color: Colors.white),
+            ),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(tr('تصميم من الصفر', 'Design from scratch'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.tx)),
+                      ),
+                      SizedBox(width: 8),
+                      ProBadge(small: true),
+                    ],
+                  ),
+                  SizedBox(height: 3),
+                  Text(
+                      tr('لوحة فاضية: رمزك ونصوص وأشكال وصور، رتّبها زي ما بدك',
+                          'A blank canvas: your code, text, shapes and photos'),
+                      maxLines: 2,
+                      style: TextStyle(fontSize: 12.5, height: 1.4, color: AppColors.mut)),
+                ],
+              ),
             ),
           ],
         ),
