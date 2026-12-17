@@ -95,6 +95,8 @@ const kFreeTemplateIds = {
   'char_wallet',
   'char_bear',
   'idea_scratch',
+  'biz_wifi',
+  'biz_social',
 };
 
 /// حالة الاشتراك. الشراء كله عن طريق Apple أو Google Play مباشرة،

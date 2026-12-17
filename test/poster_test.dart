@@ -50,6 +50,20 @@ Future<void> _loadFonts() async {
   await load('Marhey',
       ['assets/fonts/Marhey-Regular.ttf', 'assets/fonts/Marhey-Bold.ttf']);
   await load('Lalezar', ['assets/fonts/Lalezar-Regular.ttf']);
+  await load('Amiri',
+      ['assets/fonts/Amiri-Regular.ttf', 'assets/fonts/Amiri-Bold.ttf']);
+  const g = 'assets/google_fonts';
+  await load('Readex', [
+    '$g/ReadexPro-Regular.ttf',
+    '$g/ReadexPro-Medium.ttf',
+    '$g/ReadexPro-SemiBold.ttf',
+    '$g/ReadexPro-Bold.ttf',
+  ]);
+  final flutterRoot =
+      Platform.environment['FLUTTER_ROOT'] ?? '/home/claude/flutter';
+  await load('MaterialIcons', [
+    '$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'
+  ]);
 }
 
 void main() {
@@ -127,6 +141,13 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // نبدّل لفئة الطباعة.
+    await tester.scrollUntilVisible(find.text('للطباعة'), 120,
+        scrollable: find
+            .descendant(
+                of: find.byWidgetPredicate((w) =>
+                    w is ListView && w.scrollDirection == Axis.horizontal),
+                matching: find.byType(Scrollable))
+            .first);
     await tester.tap(find.text('للطباعة'));
     await tester.pump();
     expect(find.text('طباعة'), findsOneWidget);
@@ -165,7 +186,25 @@ void main() {
         if (only != null && only.isNotEmpty && only.first != '1' && !only.contains(t.id)) {
           continue;
         }
-        final item = t.id == 'print_wifi' ? wifi : _item;
+        final links = QrItem(
+          id: 'links',
+          kind: QrKind.create,
+          type: QrType.links,
+          title: 'مقهى رَمز',
+          data: 'BEGIN:VCARD',
+          display: 'مقهى رَمز',
+          createdAt: DateTime(2026),
+          fields: {
+            'main': 'مقهى رَمز',
+            'links':
+                'instagram|ramz.cafe\nwhatsapp|+962790000000\ntiktok|ramzcafe\nwebsite|ramz.cafe',
+          },
+        );
+        final item = switch (t.id) {
+          'print_wifi' || 'biz_wifi' => wifi,
+          'biz_links' || 'biz_social' => links,
+          _ => _item,
+        };
         final o = PosterOptions.defaultsFor(t, item: item);
         final png = await renderPosterPng(t, item, o,
             pixelRatio: t.isPrint ? 0.3 : 0.6);

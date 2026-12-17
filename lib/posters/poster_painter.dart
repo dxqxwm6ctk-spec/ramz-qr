@@ -4,13 +4,17 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../data/qr_content.dart';
 import '../data/qr_item.dart';
+import '../l10n.dart';
+import '../widgets/social_badge.dart';
 import '../widgets/qr_view.dart';
 import 'doodles.dart';
 import 'poster_templates.dart';
 
 part 'characters.dart';
 part 'ideas.dart';
+part 'business.dart';
 
 /// خط اليد (عربي + لاتيني).
 const kHandFont = 'Marhey';
@@ -281,6 +285,26 @@ void _paintScene(
       _ideaPopup(x);
     case PosterScene.ideaHypno:
       _ideaHypno(x);
+    case PosterScene.bizMenu:
+      _bizMenu(x);
+    case PosterScene.bizCard:
+      _bizCard(x);
+    case PosterScene.bizWifi:
+      _bizWifi(x);
+    case PosterScene.bizReview:
+      _bizReview(x);
+    case PosterScene.bizSocial:
+      _bizSocial(x);
+    case PosterScene.bizLinks:
+      _bizLinks(x);
+    case PosterScene.bizInvite:
+      _bizInvite(x);
+    case PosterScene.bizPay:
+      _bizPay(x);
+    case PosterScene.bizSale:
+      _bizSale(x);
+    case PosterScene.bizTicket:
+      _bizTicket(x);
   }
 }
 
@@ -355,6 +379,7 @@ class _Ctx {
           }
         }
       case PosterCategory.ideas:
+      case PosterCategory.business:
         break;
       case PosterCategory.curiosity:
         // شبكة نقاط خفيفة.

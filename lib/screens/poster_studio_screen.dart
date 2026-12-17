@@ -35,7 +35,7 @@ class PosterStudioScreen extends StatefulWidget {
 
 class _PosterStudioScreenState extends State<PosterStudioScreen> {
   QrItem? _item;
-  PosterCategory _cat = PosterCategory.characters;
+  PosterCategory _cat = PosterCategory.business;
   PosterTemplate _t = kPosterTemplates.first;
   final Map<String, PosterOptions> _opts = {};
 
@@ -53,6 +53,11 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
   void initState() {
     super.initState();
     _item = widget.item;
+    final start = _startTemplate(_item);
+    if (start != null) {
+      _t = start;
+      _cat = start.category;
+    }
     _syncFields();
     Pro.instance.addListener(_onPro);
   }
@@ -63,10 +68,27 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
 
   bool get _pro => Pro.instance.isPro;
 
+  /// أول قالب بيناسب نوع الرمز (واي فاي ← لافتة واي فاي، كرت ← كرت شخصي...).
+  static PosterTemplate? _startTemplate(QrItem? item) {
+    final id = switch (item?.type) {
+      QrType.wifi => 'biz_wifi',
+      QrType.contact => 'biz_card',
+      QrType.links => 'biz_links',
+      QrType.social => 'biz_social',
+      _ => null,
+    };
+    if (id == null) return null;
+    for (final t in kPosterTemplates) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
   /// قوالب الشخصيات والأفكار كلها برو، إلا القليل المجاني.
   bool _locked(PosterTemplate t) =>
       !_pro &&
-      (t.category == PosterCategory.characters ||
+      (t.category == PosterCategory.business ||
+          t.category == PosterCategory.characters ||
           t.category == PosterCategory.ideas) &&
       !kFreeTemplateIds.contains(t.id);
 
@@ -577,55 +599,46 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
     });
   }
 
-  Widget _categoryChips() => Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16),
-        child: Container(
-          height: 46,
-          padding: EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: AppColors.s1,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: Row(
-            children: [
-              for (final c in PosterCategory.values)
-                Expanded(
-                  child: Tap(
-                    onTap: () => _selectCategory(c),
-                    semanticLabel: c.label,
-                    selected: c == _cat,
-                    child: AnimatedContainer(
-                      duration: Duration(milliseconds: 180),
-                      alignment: Alignment.center,
-                      padding: EdgeInsets.symmetric(horizontal: 6),
-                      decoration: BoxDecoration(
-                        color: c == _cat ? AppColors.lime : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(c.icon,
-                              size: 16,
-                              color: c == _cat ? AppColors.onLime : AppColors.mut),
-                          SizedBox(width: 5),
-                          Text(
-                            c.label,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight:
-                                  c == _cat ? FontWeight.w700 : FontWeight.w500,
-                              color: c == _cat ? AppColors.onLime : AppColors.tx2,
-                            ),
-                          ),
-                        ]),
-                      ),
+  Widget _categoryChips() => SizedBox(
+        height: 42,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          itemCount: PosterCategory.values.length,
+          separatorBuilder: (_, __) => SizedBox(width: 8),
+          itemBuilder: (_, i) {
+            final c = PosterCategory.values[i];
+            final on = c == _cat;
+            return Tap(
+              onTap: () => _selectCategory(c),
+              semanticLabel: c.label,
+              selected: on,
+              child: AnimatedContainer(
+                duration: Duration(milliseconds: 180),
+                alignment: Alignment.center,
+                padding: EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: on ? AppColors.lime : AppColors.s1,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                      color: on ? AppColors.lime : AppColors.line),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(c.icon,
+                      size: 16, color: on ? AppColors.onLime : AppColors.mut),
+                  SizedBox(width: 6),
+                  Text(
+                    c.label,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                      color: on ? AppColors.onLime : AppColors.tx2,
                     ),
                   ),
-                ),
-            ],
-          ),
+                ]),
+              ),
+            );
+          },
         ),
       );
 

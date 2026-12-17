@@ -156,6 +156,7 @@ class SocialNet {
       if (seg.isNotEmpty) v = seg.last.replaceFirst('@', '');
     }
     v = v.replaceFirst(RegExp(r'^@'), '');
+    if (prefix.isNotEmpty && v.startsWith(prefix)) return v;
     return '$prefix$v';
   }
 }

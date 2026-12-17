@@ -56,3 +56,20 @@ flutter:
     - family: Lalezar
       fonts:
         - asset: assets/fonts/Lalezar-Regular.ttf
+    # نفس ملفات Readex Pro (للقوالب الاحترافية).
+    - family: Readex
+      fonts:
+        - asset: assets/google_fonts/ReadexPro-Light.ttf
+          weight: 300
+        - asset: assets/google_fonts/ReadexPro-Regular.ttf
+        - asset: assets/google_fonts/ReadexPro-Medium.ttf
+          weight: 500
+        - asset: assets/google_fonts/ReadexPro-SemiBold.ttf
+          weight: 600
+        - asset: assets/google_fonts/ReadexPro-Bold.ttf
+          weight: 700
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
+        - asset: assets/fonts/Amiri-Bold.ttf
+          weight: 700

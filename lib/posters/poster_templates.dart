@@ -62,10 +62,11 @@ const kCaptionPresets = <String>[
   'Thank you!',
 ];
 
-enum PosterCategory { characters, ideas, curiosity, sticker, wallpaper, print }
+enum PosterCategory { business, characters, ideas, curiosity, sticker, wallpaper, print }
 
 extension PosterCategoryInfo on PosterCategory {
   String get label => switch (this) {
+        PosterCategory.business => tr('احترافي', 'Business'),
         PosterCategory.characters => tr('شخصيات', 'Characters'),
         PosterCategory.ideas => tr('أفكار مجنونة', 'Wild ideas'),
         PosterCategory.curiosity => tr('فضول', 'Curiosity'),
@@ -77,6 +78,7 @@ extension PosterCategoryInfo on PosterCategory {
   IconData get icon => switch (this) {
         PosterCategory.characters => Icons.mood_rounded,
         PosterCategory.ideas => Icons.lightbulb_outline_rounded,
+        PosterCategory.business => Icons.workspace_premium_outlined,
         PosterCategory.curiosity => Icons.visibility_rounded,
         PosterCategory.sticker => Icons.emoji_emotions_outlined,
         PosterCategory.wallpaper => Icons.smartphone_rounded,
@@ -85,7 +87,7 @@ extension PosterCategoryInfo on PosterCategory {
 }
 
 /// مقاس الصورة النهائية.
-enum PosterSize { square, portrait, story, a4 }
+enum PosterSize { square, portrait, story, a4, card }
 
 extension PosterSizeInfo on PosterSize {
   /// المقاس بالبكسل عند التصدير.
@@ -94,6 +96,8 @@ extension PosterSizeInfo on PosterSize {
         PosterSize.portrait => const Size(1080, 1350),
         PosterSize.story => const Size(1080, 1920),
         PosterSize.a4 => const Size(2480, 3508),
+        // كرت شخصي ٨٫٩×٥٫١ سم على ٣٠٠ نقطة.
+        PosterSize.card => const Size(1050, 600),
       };
 
   /// الارتفاع ÷ العرض.
@@ -104,6 +108,7 @@ extension PosterSizeInfo on PosterSize {
         PosterSize.portrait => '4:5',
         PosterSize.story => '9:16',
         PosterSize.a4 => 'A4',
+        PosterSize.card => '7:4',
       };
 
   String get longLabel => switch (this) {
@@ -111,6 +116,7 @@ extension PosterSizeInfo on PosterSize {
         PosterSize.portrait => tr('بوست', 'Post'),
         PosterSize.story => tr('ستوري', 'Story'),
         PosterSize.a4 => tr('ورقة A4', 'A4 page'),
+        PosterSize.card => tr('كرت', 'Card'),
       };
 }
 
@@ -260,6 +266,37 @@ enum PosterScene {
 
   /// دوامة تنويم.
   ideaHypno,
+
+  // ---- احترافي ----
+  /// منيو أو طاولة: اسم المحل وخط زخرفة والرمز ببطاقة.
+  bizMenu,
+
+  /// كرت شخصي أفقي.
+  bizCard,
+
+  /// لوحة واي فاي نظيفة.
+  bizWifi,
+
+  /// قيّمنا مع نجوم.
+  bizReview,
+
+  /// تابعنا مع شارات المنصات.
+  bizSocial,
+
+  /// روابطي: رمز رئيسي وصف لكل حساب برمزه.
+  bizLinks,
+
+  /// دعوة بإطار مزدوج وخط أنيق.
+  bizInvite,
+
+  /// امسح للدفع.
+  bizPay,
+
+  /// للبيع أو للإيجار.
+  bizSale,
+
+  /// تذكرة فعالية.
+  bizTicket,
 }
 
 /// ألوان قالب.
@@ -467,6 +504,93 @@ abstract final class PosterPalettes {
   static const light = [cream, sky, pink, lime, lavender, mint];
   static const toon = [paper, cream, lemon, sky, pink, lime, night];
   static const dark = [night, navy, grape, forest];
+
+  // ---- ألوان القوالب الاحترافية ----
+  static const ivory = PosterPalette(
+      id: 'ivory',
+      bg: Color(0xFFF7F2E8),
+      text: Color(0xFF1F1A14),
+      accent: Color(0xFFB08D57),
+      accent2: Color(0xFF8A6A3A),
+      card: Colors.white);
+  static const noir = PosterPalette(
+      id: 'noir',
+      bg: Color(0xFF111112),
+      bg2: Color(0xFF1C1B19),
+      text: Color(0xFFF3EAD7),
+      accent: Color(0xFFC9A45C),
+      accent2: Color(0xFFE6CF9A),
+      card: Color(0xFFFBF7EE));
+  static const emerald = PosterPalette(
+      id: 'emerald',
+      bg: Color(0xFF0E3B2E),
+      bg2: Color(0xFF0A2E24),
+      text: Color(0xFFF1EBDD),
+      accent: Color(0xFFD4B26A),
+      accent2: Color(0xFFE9D7A4),
+      card: Color(0xFFFBF8F0));
+  static const midnight = PosterPalette(
+      id: 'midnight',
+      bg: Color(0xFF0F1F3D),
+      bg2: Color(0xFF0A1630),
+      text: Color(0xFFF4F1EA),
+      accent: Color(0xFFE0B15C),
+      accent2: Color(0xFFF2D49B),
+      card: Colors.white);
+  static const blush = PosterPalette(
+      id: 'blush',
+      bg: Color(0xFFF8E9E4),
+      text: Color(0xFF3A2626),
+      accent: Color(0xFFC27C6E),
+      accent2: Color(0xFFE0A899),
+      card: Colors.white);
+  static const paperWhite = PosterPalette(
+      id: 'paper_white',
+      bg: Color(0xFFFFFFFF),
+      text: Color(0xFF14171C),
+      accent: Color(0xFF14171C),
+      accent2: Color(0xFF5B6270),
+      card: Color(0xFFF4F5F7));
+  static const terracotta = PosterPalette(
+      id: 'terracotta',
+      bg: Color(0xFFEEDFCF),
+      text: Color(0xFF3B2416),
+      accent: Color(0xFFC2562B),
+      accent2: Color(0xFFE08A5B),
+      card: Colors.white);
+  static const ocean = PosterPalette(
+      id: 'ocean',
+      bg: Color(0xFFEAF3FF),
+      text: Color(0xFF0B2545),
+      accent: Color(0xFF1E6FD9),
+      accent2: Color(0xFF7FB3F5),
+      card: Colors.white);
+  static const limeBiz = PosterPalette(
+      id: 'lime_biz',
+      bg: Color(0xFF0D1014),
+      bg2: Color(0xFF151A20),
+      text: Color(0xFFF3F5F0),
+      accent: Color(0xFFC8F23C),
+      accent2: Color(0xFFE4FA9E),
+      card: Colors.white);
+  static const coralBiz = PosterPalette(
+      id: 'coral_biz',
+      bg: Color(0xFFFFF1EB),
+      text: Color(0xFF2B1712),
+      accent: Color(0xFFFF5A36),
+      accent2: Color(0xFFFF9A7A),
+      card: Colors.white);
+  static const violetBiz = PosterPalette(
+      id: 'violet_biz',
+      bg: Color(0xFF1B1233),
+      bg2: Color(0xFF2A1B4F),
+      text: Color(0xFFF3EEFF),
+      accent: Color(0xFFB79CFF),
+      accent2: Color(0xFFD9CCFF),
+      card: Colors.white);
+
+  static const elegant = [noir, ivory, emerald, midnight, blush, terracotta];
+  static const modern = [paperWhite, limeBiz, ocean, coralBiz, violetBiz, noir];
   static const sticker = [clear, clearMint, clearPeach, cream, sky, pink, night];
   static const bold = [lemon, sunset, night, navy, pink, lime];
   static const print = [cream, sky, pink, lime, mint, lavender, lemon, night];
@@ -631,6 +755,250 @@ const _teaserSizes3 = [PosterSize.story, PosterSize.portrait, PosterSize.square]
 
 /// كل القوالب.
 const List<PosterTemplate> kPosterTemplates = [
+
+  // ---------- احترافي ----------
+  PosterTemplate(
+    id: 'biz_menu',
+    nameAr: 'منيو أنيق',
+    nameEn: 'Elegant menu',
+    category: PosterCategory.business,
+    scene: PosterScene.bizMenu,
+    sizes: [PosterSize.a4, PosterSize.portrait],
+    character: Doodle.blob,
+    arrow: ArrowStyle.swoosh,
+    palettes: PosterPalettes.elegant,
+    headerAr: 'قائمة الطعام',
+    headerEn: 'Menu',
+    captionAr: 'امسح الرمز وتصفّح القائمة من جوالك',
+    captionEn: 'Scan to browse the menu on your phone',
+    footerAr: 'أهلًا وسهلًا',
+    footerEn: 'Welcome',
+    hasShopName: true,
+    supportsLogo: true,
+  ),
+  PosterTemplate(
+    id: 'biz_table',
+    nameAr: 'رقم الطاولة',
+    nameEn: 'Table number',
+    category: PosterCategory.business,
+    scene: PosterScene.bizMenu,
+    sizes: [PosterSize.portrait, PosterSize.a4, PosterSize.square],
+    character: Doodle.blob,
+    palettes: [
+      PosterPalettes.terracotta,
+      PosterPalettes.noir,
+      PosterPalettes.ivory,
+      PosterPalettes.emerald,
+      PosterPalettes.paperWhite,
+    ],
+    headerAr: 'طاولة ٥',
+    headerEn: 'Table 5',
+    captionAr: 'امسح واطلب من جوالك',
+    captionEn: 'Scan to order from your phone',
+    footerAr: '',
+    footerEn: '',
+    hasShopName: true,
+    supportsLogo: true,
+  ),
+  PosterTemplate(
+    id: 'biz_card',
+    nameAr: 'كرت شخصي',
+    nameEn: 'Business card',
+    category: PosterCategory.business,
+    scene: PosterScene.bizCard,
+    sizes: [PosterSize.card],
+    character: Doodle.blob,
+    palettes: [
+      PosterPalettes.paperWhite,
+      PosterPalettes.noir,
+      PosterPalettes.midnight,
+      PosterPalettes.ivory,
+      PosterPalettes.emerald,
+      PosterPalettes.limeBiz,
+    ],
+    headerAr: 'المسمّى الوظيفي',
+    headerEn: 'Job title',
+    captionAr: 'امسح واحفظ رقمي',
+    captionEn: 'Scan to save my details',
+    footerAr: '+962 7X XXX XXXX\nname@example.com\nعمّان، الأردن',
+    footerEn: '+962 7X XXX XXXX\nname@example.com\nAmman, Jordan',
+    hasShopName: true,
+    supportsLogo: true,
+  ),
+  PosterTemplate(
+    id: 'biz_wifi',
+    nameAr: 'واي فاي احترافي',
+    nameEn: 'Wi-Fi sign',
+    category: PosterCategory.business,
+    scene: PosterScene.bizWifi,
+    sizes: [PosterSize.a4, PosterSize.portrait, PosterSize.square],
+    character: Doodle.blob,
+    palettes: PosterPalettes.modern,
+    headerAr: 'واي فاي مجاني',
+    headerEn: 'Free Wi-Fi',
+    captionAr: 'وجّه كاميرا جوالك على الرمز وبتتصل فورًا',
+    captionEn: "Point your phone's camera at the code to connect",
+    footerAr: 'بدون ما تكتب كلمة السر',
+    footerEn: 'No password typing needed',
+    hasShopName: true,
+  ),
+  PosterTemplate(
+    id: 'biz_review',
+    nameAr: 'قيّمنا',
+    nameEn: 'Rate us',
+    category: PosterCategory.business,
+    scene: PosterScene.bizReview,
+    sizes: [PosterSize.a4, PosterSize.portrait, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [
+      PosterPalettes.ivory,
+      PosterPalettes.paperWhite,
+      PosterPalettes.noir,
+      PosterPalettes.ocean,
+      PosterPalettes.coralBiz,
+      PosterPalettes.emerald,
+    ],
+    headerAr: 'رأيك بهمّنا',
+    headerEn: 'Loved your visit?',
+    captionAr: 'امسح وقيّم تجربتك بأقل من دقيقة',
+    captionEn: 'Scan and leave us a review in under a minute',
+    footerAr: 'شكرًا لزيارتك',
+    footerEn: 'Thank you for visiting',
+    hasShopName: true,
+    supportsLogo: true,
+  ),
+  PosterTemplate(
+    id: 'biz_social',
+    nameAr: 'تابعنا',
+    nameEn: 'Follow us',
+    category: PosterCategory.business,
+    scene: PosterScene.bizSocial,
+    sizes: [PosterSize.story, PosterSize.portrait, PosterSize.square, PosterSize.a4],
+    character: Doodle.blob,
+    palettes: PosterPalettes.modern,
+    headerAr: 'تابعنا',
+    headerEn: 'Follow us',
+    captionAr: 'امسح وصير من عيلتنا',
+    captionEn: 'Scan and join the family',
+    hasShopName: true,
+  ),
+  PosterTemplate(
+    id: 'biz_links',
+    nameAr: 'روابطي',
+    nameEn: 'My links',
+    category: PosterCategory.business,
+    scene: PosterScene.bizLinks,
+    sizes: [PosterSize.story, PosterSize.a4, PosterSize.portrait],
+    character: Doodle.blob,
+    palettes: [
+      PosterPalettes.limeBiz,
+      PosterPalettes.paperWhite,
+      PosterPalettes.violetBiz,
+      PosterPalettes.ivory,
+      PosterPalettes.ocean,
+      PosterPalettes.noir,
+    ],
+    headerAr: 'كل حساباتي بمكان واحد',
+    headerEn: 'All my accounts in one place',
+    captionAr: 'امسح واحفظ كل روابطي',
+    captionEn: 'Scan to save all my links',
+    hasShopName: true,
+    supportsLogo: true,
+  ),
+  PosterTemplate(
+    id: 'biz_invite',
+    nameAr: 'دعوة فاخرة',
+    nameEn: 'Elegant invitation',
+    category: PosterCategory.business,
+    scene: PosterScene.bizInvite,
+    sizes: [PosterSize.portrait, PosterSize.a4, PosterSize.story],
+    character: Doodle.blob,
+    palettes: [
+      PosterPalettes.ivory,
+      PosterPalettes.noir,
+      PosterPalettes.emerald,
+      PosterPalettes.blush,
+      PosterPalettes.midnight,
+    ],
+    headerAr: 'يسعدنا حضوركم',
+    headerEn: 'You are warmly invited',
+    captionAr: 'امسح لتأكيد الحضور والموقع',
+    captionEn: 'Scan to RSVP and get directions',
+    footerAr: 'الجمعة ١٢ حزيران، الساعة ٧ مساءً\nقاعة الياسمين، عمّان',
+    footerEn: 'Friday, June 12 at 7 PM\nJasmine Hall, Amman',
+    hasShopName: true,
+  ),
+  PosterTemplate(
+    id: 'biz_pay',
+    nameAr: 'ادفع هنا',
+    nameEn: 'Pay here',
+    category: PosterCategory.business,
+    scene: PosterScene.bizPay,
+    sizes: [PosterSize.a4, PosterSize.portrait, PosterSize.square],
+    character: Doodle.blob,
+    palettes: [
+      PosterPalettes.paperWhite,
+      PosterPalettes.limeBiz,
+      PosterPalettes.ocean,
+      PosterPalettes.noir,
+      PosterPalettes.coralBiz,
+      PosterPalettes.emerald,
+    ],
+    headerAr: 'امسح وادفع',
+    headerEn: 'Scan to pay',
+    captionAr: 'امسح الرمز بتطبيق البنك أو المحفظة',
+    captionEn: 'Scan with your banking or wallet app',
+    footerAr: 'شكرًا لتعاملكم معنا',
+    footerEn: 'Thank you for your business',
+    hasShopName: true,
+    supportsLogo: true,
+  ),
+  PosterTemplate(
+    id: 'biz_sale',
+    nameAr: 'للبيع',
+    nameEn: 'For sale',
+    category: PosterCategory.business,
+    scene: PosterScene.bizSale,
+    sizes: [PosterSize.a4, PosterSize.portrait, PosterSize.square],
+    character: Doodle.blob,
+    palettes: [
+      PosterPalettes.coralBiz,
+      PosterPalettes.paperWhite,
+      PosterPalettes.ocean,
+      PosterPalettes.limeBiz,
+      PosterPalettes.midnight,
+    ],
+    headerAr: 'للبيع',
+    headerEn: 'For sale',
+    captionAr: 'امسح وشوف الصور والسعر',
+    captionEn: 'Scan for photos and price',
+    footerAr: '079 000 0000',
+    footerEn: '079 000 0000',
+    hasShopName: true,
+  ),
+  PosterTemplate(
+    id: 'biz_ticket',
+    nameAr: 'تذكرة',
+    nameEn: 'Event ticket',
+    category: PosterCategory.business,
+    scene: PosterScene.bizTicket,
+    sizes: [PosterSize.story, PosterSize.portrait],
+    character: Doodle.blob,
+    palettes: [
+      PosterPalettes.violetBiz,
+      PosterPalettes.midnight,
+      PosterPalettes.coralBiz,
+      PosterPalettes.limeBiz,
+      PosterPalettes.ocean,
+    ],
+    headerAr: 'تذكرة دخول',
+    headerEn: 'Admit one',
+    captionAr: 'اعرض الرمز على الباب',
+    captionEn: 'Show this code at the door',
+    footerAr: 'السبت ٢٠ حزيران\nالساعة ٨ مساءً',
+    footerEn: 'Saturday, June 20\n8 PM',
+    hasShopName: true,
+  ),
   // ---------- شخصيات ----------
   PosterTemplate(
     id: 'char_peace',
