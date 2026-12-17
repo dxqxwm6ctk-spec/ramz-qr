@@ -19,6 +19,7 @@ import '../l10n.dart';
 import '../native/capture_guard.dart';
 import '../posters/poster_templates.dart';
 import '../theme.dart';
+import '../widgets/animated_export_sheet.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/common.dart';
 import '../widgets/qr_view.dart';
@@ -526,6 +527,12 @@ class _DesignEditorScreenState extends State<DesignEditorScreen> {
                 _undo.isEmpty ? null : _undoStep),
             _smallIcon(Icons.redo_rounded, tr('إعادة', 'Redo'),
                 _redo.isEmpty ? null : _redoStep),
+            _smallIcon(Icons.movie_filter_outlined,
+                tr('متحرك للستوري', 'Animated for stories'),
+                _busy
+                    ? null
+                    : () => showAnimatedExportSheet(context,
+                        png: _png, fileName: '${_fileName}_story')),
             SizedBox(width: 4),
             Builder(builder: (ctx) {
               return _smallIcon(Icons.ios_share_rounded, tr('مشاركة', 'Share'),

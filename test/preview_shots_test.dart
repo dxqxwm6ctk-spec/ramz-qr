@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -8,6 +9,17 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:ramz_qr/data/animated_export.dart';
+import 'package:ramz_qr/data/attendance_store.dart';
+import 'package:ramz_qr/data/brand_kit.dart';
+import 'package:ramz_qr/data/inventory_store.dart';
+import 'package:ramz_qr/posters/poster_painter.dart';
+import 'package:ramz_qr/screens/attendance_screen.dart';
+import 'package:ramz_qr/screens/brand_kit_screen.dart';
+import 'package:ramz_qr/screens/bulk_create_screen.dart';
+import 'package:ramz_qr/screens/inventory_screen.dart';
+import 'package:ramz_qr/widgets/animated_export_sheet.dart';
+import 'package:ramz_qr/widgets/code_widget_sheet.dart';
 import 'package:ramz_qr/data/history_store.dart';
 import 'package:ramz_qr/data/pro.dart';
 import 'package:ramz_qr/data/qr_item.dart';
@@ -85,6 +97,12 @@ Widget _wrap(Widget child, String lang) => RepaintBoundary(
       ],
       home: child,
     ));
+
+Future<ui.Image> _rgbaImage(Uint8List rgba, int w, int h) {
+  final c = Completer<ui.Image>();
+  ui.decodeImageFromPixels(rgba, w, h, ui.PixelFormat.rgba8888, c.complete);
+  return c.future;
+}
 
 void main() {
   final on = Platform.environment['PREVIEW'] != null;
@@ -262,6 +280,148 @@ void main() {
           await settle(tester);
         }
         await shot(tester, '$lang-studio-work');
+      }, skip: !on);
+
+      // ───── الجولة الثالثة: ميزات برو للشغل ─────
+
+      testWidgets('brand kit', (tester) async {
+        await phone(tester, h: 4000);
+        BrandKit.instance.resetForTest();
+        await BrandKit.instance.save(
+            name: lang == 'en' ? 'Ramz Cafe' : 'مقهى رَمز',
+            primary: const Color(0xFF3B1E7A),
+            secondary: const Color(0xFFE1306C));
+        await tester.pumpWidget(_wrap(const BrandKitScreen(), lang));
+        await settle(tester);
+        await shot(tester, '$lang-r3-brand');
+        BrandKit.instance.resetForTest();
+      }, skip: !on);
+
+      testWidgets('studio with brand', (tester) async {
+        await phone(tester);
+        Pro.instance.debugOverride = true;
+        addTearDown(() => Pro.instance.debugOverride = false);
+        BrandKit.instance.resetForTest();
+        await BrandKit.instance.save(
+            name: lang == 'en' ? 'Ramz Cafe' : 'مقهى رَمز',
+            primary: const Color(0xFF3B1E7A),
+            secondary: const Color(0xFFE1306C));
+        await tester.pumpWidget(_wrap(PosterStudioScreen(item: links(lang)), lang));
+        await settle(tester);
+        final menu = find.text(lang == 'en' ? 'Elegant menu' : 'منيو أنيق');
+        if (menu.evaluate().isNotEmpty) {
+          await tester.tap(menu.first);
+          await settle(tester);
+        }
+        await shot(tester, '$lang-r3-studio-brand');
+        BrandKit.instance.resetForTest();
+      }, skip: !on);
+
+      testWidgets('inventory', (tester) async {
+        await phone(tester, h: 3600);
+        final inv = InventoryStore.instance..resetForTest();
+        final c = await inv.create(lang == 'en' ? 'Shop count, December' : 'جرد المحل، كانون الأول');
+        final names = lang == 'en'
+            ? ['Mineral water 500ml', 'Coffee beans 250g', 'Milk 1L', 'Croissant', 'Orange juice', 'Paper cups']
+            : ['مي معدنية ٥٠٠ مل', 'بن محمّص ٢٥٠ غ', 'حليب ١ لتر', 'كرواسون', 'عصير برتقال', 'كاسات ورق'];
+        final qty = [24, 9, 12, 30, 7, 150];
+        for (var i = 0; i < names.length; i++) {
+          final code = '62${(1000000000 + i * 7919).toString()}$i';
+          await inv.add(c, code, format: 'ean13', by: qty[i]);
+          final line = c.find(code)!;
+          await inv.setName(c, line, names[i]);
+        }
+        await tester.pumpWidget(_wrap(StockCountScreen(countId: c.id), lang));
+        await settle(tester);
+        await shot(tester, '$lang-r3-inventory');
+      }, skip: !on);
+
+      testWidgets('event tickets by count', (tester) async {
+        await phone(tester, h: 4600);
+        final st = AttendanceStore.instance..resetForTest();
+        await st.load();
+        final e = await st.create(
+            lang == 'en' ? 'Graduation party' : 'حفلة التخرج', DateTime(2026, 12, 24, 19));
+        final guests = numberedGuests(40, label: lang == 'en' ? 'Ticket' : 'تذكرة');
+        await st.addGuests(e.id, guests);
+        for (final g in guests.take(17)) {
+          await st.setAttended(e.id, g.ticketId, true);
+        }
+        await tester.pumpWidget(_wrap(EventScreen(eventId: e.id), lang));
+        await settle(tester);
+        await shot(tester, '$lang-r3-event');
+        final btn = find.text(lang == 'en' ? 'Tickets by count' : 'تذاكر بالعدد');
+        await tester.ensureVisible(btn.first);
+        await tester.tap(btn.first);
+        await settle(tester);
+        await shot(tester, '$lang-r3-event-count');
+      }, skip: !on);
+
+      testWidgets('sticker sheet', (tester) async {
+        await phone(tester, h: 4400);
+        await tester.pumpWidget(_wrap(const BulkCreateScreen(stickers: true), lang));
+        await settle(tester);
+        await shot(tester, '$lang-r3-stickers');
+      }, skip: !on);
+
+      testWidgets('home widget sheet', (tester) async {
+        await phone(tester);
+        await tester.pumpWidget(_wrap(const ResultScreen(itemId: 'p-links'), lang));
+        await settle(tester);
+        final ctx = tester.element(find.byType(ResultScreen));
+        showCodeWidgetSheet(ctx, links(lang));
+        await settle(tester);
+        await shot(tester, '$lang-r3-widget');
+      }, skip: !on);
+
+      testWidgets('animated story', (tester) async {
+        await phone(tester);
+        debugStoryVideoSupported = true;
+        addTearDown(() => debugStoryVideoSupported = null);
+        final t = templateById('biz_menu')!;
+        final item = links(lang);
+        final o = PosterOptions.defaultsFor(t, item: item);
+        final png = await tester.runAsync(
+            () => renderPosterPng(t, item, o, watermark: true));
+        await tester.pumpWidget(_wrap(
+            Scaffold(
+              backgroundColor: AppColors.bg,
+              body: SafeArea(
+                child: AnimatedExportSheet(png: () async => png!, fileName: 'p'),
+              ),
+            ),
+            lang));
+        await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
+        // نوقف على ثانية ١٫٤ (خط المسح بالنص).
+        await tester.pump(const Duration(milliseconds: 1400));
+        await settle(tester);
+        await shot(tester, '$lang-r3-animate');
+
+        if (lang != 'ar') return;
+        // إطارات وعيّنات (عربي بس): /tmp/v14-story
+        await tester.runAsync(() async {
+          final clean = await renderPosterPng(t, item, o);
+          final base = await decodeStoryBase(clean);
+          final dir = Directory('/tmp/v14-story')..createSync(recursive: true);
+          for (final s in [0.3, 1.2, 2.2, 3.15, 3.9]) {
+            final rgba = await storyFrameRgba(base, kStoryVideoW, kStoryVideoH, s);
+            final im = await _rgbaImage(rgba, kStoryVideoW, kStoryVideoH);
+            final bd = await im.toByteData(format: ui.ImageByteFormat.png);
+            File('${dir.path}/frame_${(s * 100).round()}.png')
+                .writeAsBytesSync(bd!.buffer.asUint8List());
+          }
+          final raw = File('${dir.path}/frames.rgba').openSync(mode: FileMode.write);
+          final n = (kStorySeconds * kStoryVideoFps).round();
+          for (var i = 0; i < n; i++) {
+            raw.writeFromSync(await storyFrameRgba(
+                base, kStoryVideoW, kStoryVideoH, i / kStoryVideoFps));
+          }
+          raw.closeSync();
+          final sw = Stopwatch()..start();
+          final gif = await buildStoryGif(base);
+          File('${dir.path}/story.gif').writeAsBytesSync(gif);
+          File('${dir.path}/gif_ms.txt').writeAsStringSync('${sw.elapsedMilliseconds}');
+        });
       }, skip: !on);
 
       testWidgets('tools', (tester) async {

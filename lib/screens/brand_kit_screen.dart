@@ -119,13 +119,17 @@ class _BrandKitScreenState extends State<BrandKitScreen> {
                           ),
                         ),
                         SizedBox(width: 8),
-                        SecondaryButton(
+                        // عرض ثابت: الزر جوا Row وما بياخذ Expanded.
+                        SizedBox(
+                          width: 140,
+                          child: SecondaryButton(
                           label: _b.logo == null
                               ? tr('اختيار صورة', 'Pick image')
                               : tr('تغيير', 'Change'),
                           icon: Icons.image_outlined,
                           height: 44,
                           onTap: _pickLogo,
+                        ),
                         ),
                       ]),
                     ),

@@ -20,6 +20,7 @@ import '../native/capture_guard.dart';
 import '../posters/poster_painter.dart';
 import '../posters/poster_templates.dart';
 import '../theme.dart';
+import '../widgets/animated_export_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/qr_view.dart';
 import 'brand_kit_screen.dart';
@@ -1063,12 +1064,59 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
           ],
         ],
       ),
+        SizedBox(height: 8),
+        _AnimateLink(
+          pro: _pro,
+          onTap: _busy || _item == null
+              ? null
+              : () => showAnimatedExportSheet(context,
+                  png: _png, fileName: '${_fileName}_story'),
+        ),
       ]),
     );
   }
 }
 
 // ======================= عناصر صغيرة =======================
+
+/// "متحرك للستوري" تحت أزرار الحفظ.
+class _AnimateLink extends StatelessWidget {
+  const _AnimateLink({required this.pro, required this.onTap});
+  final bool pro;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = tr('متحرك للستوري (فيديو أو GIF)', 'Animated for stories (video or GIF)');
+    return Tap(
+      onTap: onTap,
+      semanticLabel: label,
+      child: Container(
+        height: 40,
+        padding: EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: AppColors.s1,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(children: [
+          Icon(Icons.movie_filter_outlined, size: 19, color: AppColors.accent),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.tx)),
+          ),
+          if (!pro) ProBadge(small: true),
+        ]),
+      ),
+    );
+  }
+}
 
 class _Chip extends StatelessWidget {
   const _Chip({

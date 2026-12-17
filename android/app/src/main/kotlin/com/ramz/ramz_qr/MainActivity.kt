@@ -34,6 +34,9 @@ class MainActivity : FlutterFragmentActivity() {
     /** قناة "ramz/wifi". لازم تنعمل هون (قبل onStart) لأنها بتسجّل ActivityResult. */
     private val wifiJoiner = WifiJoiner(this)
 
+    /** قناة "ramz/video": فيديو الستوري المتحرك. */
+    private val storyVideo = StoryVideoEncoder()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         routeRamzLink(intent)
         super.onCreate(savedInstanceState)
@@ -87,6 +90,8 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        MethodChannel(messenger, VIDEO_CHANNEL).setMethodCallHandler(storyVideo::handle)
 
         MethodChannel(messenger, WIFI_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
@@ -183,6 +188,7 @@ class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val TAG = "Ramz"
         private const val SHARED_IMAGE_CHANNEL = "ramz/shared_image"
+        private const val VIDEO_CHANNEL = "ramz/video"
         private const val WIFI_CHANNEL = "ramz/wifi"
         private const val CAPTURE_CHANNEL = "ramz/capture"
 
