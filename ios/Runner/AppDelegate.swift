@@ -1,7 +1,10 @@
 import AVFoundation
+import CoreNFC
 import Flutter
 import NetworkExtension
 import UIKit
+import Vision
+import WatchConnectivity
 import WidgetKit
 
 @main
@@ -34,6 +37,18 @@ import WidgetKit
     // الرمز المتحرك للستوري: فيديو MP4 من إطارات بيرسمها Dart.
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RamzVideo") {
       RamzVideo.register(with: registrar)
+    }
+    // الكتابة على ستيكرات NFC.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RamzNfc") {
+      RamzNfc.register(with: registrar)
+    }
+    // نسخ النص من الصور (Vision، على الجهاز).
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RamzOcr") {
+      RamzOcr.register(with: registrar)
+    }
+    // رموزك على Apple Watch.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RamzWatch") {
+      RamzWatch.register(with: registrar)
     }
   }
 }
@@ -446,4 +461,300 @@ final class RamzVideo: NSObject, FlutterPlugin {
     input = nil
     adaptor = nil
   }
+}
+
+
+// MARK: - NFC
+
+/// الكتابة على ستيكر NFC على القناة "ramz/nfc" (الجانب الثاني lib/native/nfc_writer.dart).
+/// النظام بيعرض نافذة "قرّب الستيكر"؛ النصوص بتيجي من Dart بلغة التطبيق.
+/// النتائج: ok, cancelled, unavailable, readonly, too_small, unsupported, error.
+final class RamzNfc: NSObject, FlutterPlugin, NFCNDEFReaderSessionDelegate {
+  private var session: NFCNDEFReaderSession?
+  private var message: NFCNDEFMessage?
+  private var pending: FlutterResult?
+  private var texts: [String: String] = [:]
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "ramz/nfc", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(RamzNfc(), channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "status":
+      result(NFCNDEFReaderSession.readingAvailable ? "ready" : "unavailable")
+    case "write":
+      guard NFCNDEFReaderSession.readingAvailable else {
+        result("unavailable")
+        return
+      }
+      let args = call.arguments as? [String: Any] ?? [:]
+      texts = args.compactMapValues { $0 as? String }
+      var payload: NFCNDEFPayload?
+      if let uri = args["uri"] as? String {
+        payload = NFCNDEFPayload.wellKnownTypeURIPayload(string: uri)
+      } else if let text = args["text"] as? String {
+        let lang = (args["lang"] as? String) ?? "en"
+        payload = NFCNDEFPayload.wellKnownTypeTextPayload(
+          string: text, locale: Locale(identifier: lang))
+      }
+      guard let p = payload else {
+        result(FlutterError(code: "args", message: "uri or text needed", details: nil))
+        return
+      }
+      // أي كتابة قديمة لسا مستنية بتنلغي.
+      if let old = session {
+        old.invalidate()
+        finish("cancelled", for: old)
+      }
+      let s = NFCNDEFReaderSession(delegate: self, queue: nil, invalidateAfterFirstRead: false)
+      s.alertMessage = texts["prompt"] ?? ""
+      message = NFCNDEFMessage(records: [p])
+      pending = result
+      session = s
+      s.begin()
+    case "cancel":
+      if let old = session {
+        old.invalidate()
+        finish("cancelled", for: old)
+      }
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// بنرجّع النتيجة مرة وحدة بس، وبس للجلسة الحالية (جلسة قديمة بتتسكّر
+  /// متأخر ما بتلغي الكتابة الجديدة).
+  private func finish(_ outcome: String, for s: NFCNDEFReaderSession) {
+    let run = {
+      guard s === self.session, let r = self.pending else { return }
+      self.pending = nil
+      self.message = nil
+      self.session = nil
+      r(outcome)
+    }
+    if Thread.isMainThread { run() } else { DispatchQueue.main.async(execute: run) }
+  }
+
+  private func fail(_ session: NFCNDEFReaderSession, _ text: String?, _ outcome: String) {
+    finish(outcome, for: session)
+    session.invalidate(errorMessage: text ?? "")
+  }
+
+  func readerSession(_ session: NFCNDEFReaderSession, didInvalidateWithError error: Error) {
+    // لما نسكّرها إحنا بعد النجاح، pending بيكون فاضي فما بيصير شي.
+    let code = (error as? NFCReaderError)?.code
+    switch code {
+    case .readerSessionInvalidationErrorUserCanceled?,
+      .readerSessionInvalidationErrorSessionTimeout?,
+      .readerSessionInvalidationErrorFirstNDEFTagRead?:
+      finish("cancelled", for: session)
+    default:
+      finish("error", for: session)
+    }
+  }
+
+  func readerSession(_ session: NFCNDEFReaderSession, didDetectNDEFs messages: [NFCNDEFMessage]) {}
+
+  func readerSession(_ session: NFCNDEFReaderSession, didDetect tags: [NFCNDEFTag]) {
+    guard let msg = message else { return }
+    if tags.count > 1 {
+      // أكثر من ستيكر قريب: بنستنى شوي ونرجع ندوّر.
+      DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) {
+        session.restartPolling()
+      }
+      return
+    }
+    guard let tag = tags.first else { return }
+    session.connect(to: tag) { error in
+      if error != nil {
+        self.fail(session, self.texts["failed"], "error")
+        return
+      }
+      tag.queryNDEFStatus { status, capacity, error in
+        if error != nil {
+          self.fail(session, self.texts["failed"], "error")
+          return
+        }
+        switch status {
+        case .notSupported:
+          self.fail(session, self.texts["failed"], "unsupported")
+        case .readOnly:
+          self.fail(session, self.texts["readOnly"], "readonly")
+        case .readWrite:
+          if capacity < msg.length {
+            self.fail(session, self.texts["tooSmall"], "too_small")
+            return
+          }
+          tag.writeNDEF(msg) { error in
+            if error != nil {
+              self.fail(session, self.texts["failed"], "error")
+            } else {
+              session.alertMessage = self.texts["done"] ?? ""
+              self.finish("ok", for: session)
+              session.invalidate()
+            }
+          }
+        @unknown default:
+          self.fail(session, self.texts["failed"], "error")
+        }
+      }
+    }
+  }
+}
+
+// MARK: - النص من الصور
+
+/// قراءة النص من صورة على القناة "ramz/ocr" (Vision، على الجهاز بدون نت).
+/// بيرجّع {text, arabic}: arabic يعني الجهاز بيقرا عربي (iOS 17+ عادةً).
+final class RamzOcr: NSObject, FlutterPlugin {
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "ramz/ocr", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(RamzOcr(), channel: channel)
+  }
+
+  /// اللغات اللي بيعرفها Vision على هالجهاز.
+  static func supported() -> [String] {
+    let req = VNRecognizeTextRequest()
+    req.recognitionLevel = .accurate
+    return (try? req.supportedRecognitionLanguages()) ?? []
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "languages":
+      result(RamzOcr.supported())
+    case "recognize":
+      let args = call.arguments as? [String: Any] ?? [:]
+      guard let path = args["path"] as? String,
+        let image = UIImage(contentsOfFile: path)?.cgImage
+      else {
+        result(FlutterError(code: "args", message: "image", details: nil))
+        return
+      }
+      let arabicFirst = args["arabicFirst"] as? Bool ?? true
+      let orientation = UIImage(contentsOfFile: path)?.imageOrientation ?? .up
+      DispatchQueue.global(qos: .userInitiated).async {
+        let supported = RamzOcr.supported()
+        let arabic = supported.first { $0.lowercased().hasPrefix("ar") }
+        var langs: [String] = []
+        if let a = arabic { langs.append(a) }
+        langs.append(supported.first { $0.hasPrefix("en") } ?? "en-US")
+        if !arabicFirst { langs.reverse() }
+        let req = VNRecognizeTextRequest()
+        req.recognitionLevel = .accurate
+        req.usesLanguageCorrection = true
+        req.recognitionLanguages = langs
+        if #available(iOS 16.0, *) {
+          req.automaticallyDetectsLanguage = true
+        }
+        let handler = VNImageRequestHandler(
+          cgImage: image, orientation: CGImagePropertyOrientation(orientation), options: [:])
+        do {
+          try handler.perform([req])
+          let lines = (req.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+          let text = lines.joined(separator: "\n")
+          DispatchQueue.main.async {
+            result(["text": text, "arabic": arabic != nil])
+          }
+        } catch {
+          DispatchQueue.main.async {
+            result(FlutterError(code: "vision", message: error.localizedDescription, details: nil))
+          }
+        }
+      }
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+}
+
+extension CGImagePropertyOrientation {
+  init(_ o: UIImage.Orientation) {
+    switch o {
+    case .up: self = .up
+    case .down: self = .down
+    case .left: self = .left
+    case .right: self = .right
+    case .upMirrored: self = .upMirrored
+    case .downMirrored: self = .downMirrored
+    case .leftMirrored: self = .leftMirrored
+    case .rightMirrored: self = .rightMirrored
+    @unknown default: self = .up
+    }
+  }
+}
+
+// MARK: - Apple Watch
+
+/// رموزك على الساعة: بنبعت الصور الصغيرة بـ applicationContext (الساعة بتحفظ
+/// آخر نسخة حتى لو الآيفون بعيد). الجانب الثاني lib/native/watch_sync.dart
+/// وتطبيق الساعة ios/RamzWatch.
+final class RamzWatch: NSObject, FlutterPlugin, WCSessionDelegate {
+  static let shared = RamzWatch()
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "ramz/watch", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(shared, channel: channel)
+    shared.activate()
+  }
+
+  private func activate() {
+    guard WCSession.isSupported() else { return }
+    let s = WCSession.default
+    if s.delegate == nil { s.delegate = self }
+    if s.activationState != .activated { s.activate() }
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "status":
+      guard WCSession.isSupported() else {
+        result(["supported": false, "paired": false, "installed": false])
+        return
+      }
+      let s = WCSession.default
+      result([
+        "supported": true,
+        "paired": s.isPaired,
+        "installed": s.isWatchAppInstalled,
+      ])
+    case "sync":
+      guard WCSession.isSupported(), WCSession.default.activationState == .activated else {
+        result(false)
+        return
+      }
+      let args = call.arguments as? [String: Any] ?? [:]
+      let raw = args["codes"] as? [[String: Any]] ?? []
+      let codes: [[String: Any]] = raw.compactMap { c in
+        guard let png = c["png"] as? FlutterStandardTypedData else { return nil }
+        return [
+          "id": c["id"] as? String ?? UUID().uuidString,
+          "title": c["title"] as? String ?? "",
+          "linear": c["linear"] as? Bool ?? false,
+          "png": png.data,
+        ]
+      }
+      do {
+        try WCSession.default.updateApplicationContext([
+          "codes": codes,
+          "at": Date().timeIntervalSince1970,
+        ])
+        result(true)
+      } catch {
+        result(false)
+      }
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  func session(
+    _ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
+    error: Error?
+  ) {}
+  func sessionDidBecomeInactive(_ session: WCSession) {}
+  func sessionDidDeactivate(_ session: WCSession) { session.activate() }
 }

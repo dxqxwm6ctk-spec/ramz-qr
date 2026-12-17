@@ -61,6 +61,10 @@ enum ProFeature {
   inventory,
   widget,
   animate,
+  art,
+  nfc,
+  ocr,
+  watch,
 }
 
 extension ProFeatureInfo on ProFeature {
@@ -96,6 +100,14 @@ extension ProFeatureInfo on ProFeature {
             'Your code on the Home Screen is part of Pro'),
         ProFeature.animate => tr('الرمز المتحرك للستوري من برو',
             'Animated codes for stories are part of Pro'),
+        ProFeature.art => tr('حفظ ومشاركة الرمز الفني من برو',
+            'Saving and sharing artistic codes is part of Pro'),
+        ProFeature.nfc => tr('الكتابة على ستيكرات NFC من برو',
+            'Writing NFC stickers is part of Pro'),
+        ProFeature.ocr => tr('نسخ النص من الصور من برو',
+            'Copying text from photos is part of Pro'),
+        ProFeature.watch => tr('رموزك على Apple Watch من برو',
+            'Your codes on Apple Watch are part of Pro'),
       };
 }
 

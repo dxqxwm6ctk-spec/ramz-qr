@@ -75,6 +75,9 @@ void withScrambledQr(bool on, void Function() paint) {
   }
 }
 
+/// نفس قلب المربعات بمعاينة برو، لرسّامين ثانيين (الرمز الفني).
+bool previewFlipCell(int r, int c) => _flipCell(r, c);
+
 bool _flipCell(int r, int c) => (r * 92821 + c * 68917 + r * c * 31) % 997 < 120;
 
 /// علامة "رَمز برو" مكررة بالمايل على كل المعاينة.

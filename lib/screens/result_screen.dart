@@ -29,6 +29,8 @@ import '../widgets/special_cards.dart';
 import '../widgets/wifi_join_button.dart';
 import 'create_screen.dart';
 import 'paywall_screen.dart' show ProBadge;
+import 'art_qr_screen.dart';
+import 'nfc_write_screen.dart';
 import 'poster_studio_screen.dart';
 
 // ---------------------------------------------------------------------------
@@ -538,6 +540,22 @@ class _ResultScreenState extends State<ResultScreen> {
                 trailing: Pro.instance.isPro ? null : ProBadge(small: true),
                 onTap: () => Navigator.pop(c, 'widget'),
               ),
+            if (!item.isLinear)
+              SheetRow(
+                leading: Icon(Icons.palette_outlined,
+                    size: 20, color: AppColors.tx2),
+                title: tr('رمز فني', 'Artistic version'),
+                subtitle: tr('هالرمز جوا صورتك أو لوجوك',
+                    'This code inside your photo or logo'),
+                trailing: Pro.instance.isPro ? null : ProBadge(small: true),
+                onTap: () => Navigator.pop(c, 'art'),
+              ),
+            SheetRow(
+              leading: Icon(Icons.nfc_rounded, size: 20, color: AppColors.tx2),
+              title: tr('اكتبه على ستيكر NFC', 'Write to an NFC sticker'),
+              trailing: Pro.instance.isPro ? null : ProBadge(small: true),
+              onTap: () => Navigator.pop(c, 'nfc'),
+            ),
             SheetRow(
               leading: Icon(Icons.text_snippet_outlined,
                   size: 20, color: AppColors.tx2),
@@ -564,6 +582,12 @@ class _ResultScreenState extends State<ResultScreen> {
         await _moveToFolder(item);
       case 'widget':
         await showCodeWidgetSheet(context, item);
+      case 'art':
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => ArtQrScreen(initialData: item.data)));
+      case 'nfc':
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => NfcWriteScreen(initialData: item.data)));
       case 'text':
         await _shareText(item, origin);
       case 'delete':

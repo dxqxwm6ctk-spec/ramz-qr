@@ -100,6 +100,16 @@ jobs:
             *) echo "::warning::iOS SDK is $SDK. From April 2027 App Store Connect needs the iOS 27 SDK or later." ;;
           esac
 
+      - name: Make sure the watchOS platform is installed
+        # The app carries an Apple Watch app (ios/RamzWatch), so the build needs watchOS too.
+        run: |
+          set -euo pipefail
+          if ! xcodebuild -showsdks | grep -q watchos; then
+            echo "watchOS SDK not found, downloading the platform"
+            xcodebuild -downloadPlatform watchOS
+          fi
+          xcodebuild -showsdks | grep -i watch
+
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
@@ -158,6 +168,12 @@ jobs:
               codesign --force --sign - --timestamp=none "$EXT"
             fi
           done
+          # The Apple Watch app sits in Runner.app/Watch and is signed before the app that holds it.
+          ls -la "$APP/Watch" || true
+          for WAPP in "$APP"/Watch/*.app; do
+            [ -e "$WAPP" ] || continue
+            codesign --force --sign - --timestamp=none "$WAPP"
+          done
           codesign --force --sign - --timestamp=none \
             --entitlements "$ENT_DIR/Runner.entitlements" "$APP"
           codesign -d --entitlements - "$APP"
@@ -204,6 +220,7 @@ jobs:
           unzip -q build/ios/ipa/*.ipa -d "$RUNNER_TEMP/ipa-check"
           codesign -d --entitlements - "$RUNNER_TEMP/ipa-check/Payload/Runner.app" || true
           codesign -d --entitlements - "$RUNNER_TEMP/ipa-check/Payload/Runner.app/PlugIns/ScanWidget.appex" || true
+          ls "$RUNNER_TEMP/ipa-check/Payload/Runner.app/Watch" || echo "::warning::No Watch app in the IPA"
 
       - name: Upload to TestFlight
         env:

@@ -8,6 +8,7 @@ import '../data/qr_item.dart';
 import '../data/settings.dart';
 import '../l10n.dart';
 import '../native/launch_actions.dart';
+import '../native/watch_sync.dart';
 import '../theme.dart';
 import '../widgets/code_widget_sheet.dart';
 import '../widgets/common.dart';
@@ -18,7 +19,11 @@ import 'brand_kit_screen.dart';
 import 'bulk_create_screen.dart';
 import 'create_screen.dart';
 import 'history_screen.dart';
+import 'art_qr_screen.dart';
 import 'inventory_screen.dart';
+import 'nfc_write_screen.dart';
+import 'ocr_screen.dart';
+import 'watch_codes_screen.dart';
 import 'nav.dart';
 import 'paywall_screen.dart';
 import 'design_editor_screen.dart';
@@ -177,6 +182,45 @@ class ToolsScreen extends StatelessWidget {
                 title: t.label,
                 subtitle: _typeHint(t),
                 onTap: () => _push(context, CreateScreen(startType: t)),
+              ),
+          ]),
+          _section(tr('أدوات ذكية', 'Smart tools'), [
+            _Tool(
+              icon: Icons.palette_outlined,
+              color: Color(0xFFE0607E),
+              title: tr('الرمز الفني', 'Artistic QR'),
+              subtitle: tr('رمزك جوا صورتك أو لوجوك، وبينمسح',
+                  'Your code inside a photo or logo, still scannable'),
+              trailing: _ProTag(),
+              onTap: () => _push(context, const ArtQrScreen()),
+            ),
+            _Tool(
+              icon: Icons.nfc_rounded,
+              color: Color(0xFF3FB5C8),
+              title: tr('ستيكر NFC', 'NFC sticker'),
+              subtitle: tr('قرّب الجوال وبيفتح، بدون مسح',
+                  'Tap a phone to open it, no scanning'),
+              trailing: _ProTag(),
+              onTap: () => _push(context, const NfcWriteScreen()),
+            ),
+            _Tool(
+              icon: Icons.document_scanner_outlined,
+              color: Color(0xFF8C7CF0),
+              title: tr('نسخ النص من صورة', 'Text from photo'),
+              subtitle: tr('عربي وإنجليزي، بدون نت',
+                  'Arabic and English, offline'),
+              trailing: _ProTag(),
+              onTap: () => _push(context, const OcrScreen()),
+            ),
+            if (WatchSync.platformSupported)
+              _Tool(
+                icon: Icons.watch_outlined,
+                color: Color(0xFF3FAE6A),
+                title: tr('رموزك عالساعة', 'Codes on watch'),
+                subtitle: tr('Apple Watch، بدون الجوال',
+                    'Apple Watch, no phone needed'),
+                trailing: _ProTag(),
+                onTap: () => _push(context, const WatchCodesScreen()),
               ),
           ]),
           _section(tr('للشغل والمحلات', 'For business'), [

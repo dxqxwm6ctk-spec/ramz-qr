@@ -19,6 +19,9 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		5A7E1C1A2F1B4D2A00C0FFEE /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 5A7E1C1B2F1B4D2A00C0FFEE /* InfoPlist.strings */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		A1B2C3D40001000000000001 /* RamzWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40001000000000002 /* RamzWatchApp.swift */; };
+		A1B2C3D40001000000000003 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40001000000000004 /* Assets.xcassets */; };
+		A1B2C3D40001000000000008 /* RamzWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A1B2C3D40001000000000007 /* RamzWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -35,6 +38,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 7BF319BE2A32E03CD12FF372;
 			remoteInfo = ScanWidget;
+		};
+		A1B2C3D4000100000000000E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1B2C3D4000100000000000A;
+			remoteInfo = RamzWatch;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -58,6 +68,17 @@
 			files = (
 			);
 			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D40001000000000010 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				A1B2C3D40001000000000008 /* RamzWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -87,6 +108,11 @@
 		5A7E1C0F2F1B4D2A00C0FFEE /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		F829DF549459B055D43F12C2 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		FFBD138B51521F5F673DA442 /* ScanWidget.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = ScanWidget.xcconfig; sourceTree = "<group>"; };
+		A1B2C3D40001000000000002 /* RamzWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RamzWatchApp.swift; sourceTree = "<group>"; };
+		A1B2C3D40001000000000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A1B2C3D40001000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1B2C3D40001000000000006 /* RamzWatch.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = RamzWatch.xcconfig; sourceTree = "<group>"; };
+		A1B2C3D40001000000000007 /* RamzWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RamzWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -99,6 +125,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		E2C4D72D40AE62FEA89E0089 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D4000100000000000D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -136,6 +169,7 @@
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
 				B33D270A25EE9DC313383994 /* ScanWidget */,
+				A1B2C3D40001000000000009 /* RamzWatch */,
 			);
 			sourceTree = "<group>";
 		};
@@ -145,6 +179,7 @@
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 				090C0C20403C74B6A1B4FC0A /* ScanWidget.appex */,
+				A1B2C3D40001000000000007 /* RamzWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -176,6 +211,17 @@
 			);
 			name = ScanWidget;
 			path = ScanWidget;
+			sourceTree = "<group>";
+		};
+		A1B2C3D40001000000000009 /* RamzWatch */ = {
+			isa = PBXGroup;
+			children = (
+				A1B2C3D40001000000000002 /* RamzWatchApp.swift */,
+				A1B2C3D40001000000000004 /* Assets.xcassets */,
+				A1B2C3D40001000000000005 /* Info.plist */,
+				A1B2C3D40001000000000006 /* RamzWatch.xcconfig */,
+			);
+			path = RamzWatch;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -225,12 +271,14 @@
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				8582A307EE165FED30088506 /* Embed Foundation Extensions */,
+				A1B2C3D40001000000000010 /* Embed Watch Content */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				E0C0BD3BF3A3AAA3FCFD3422 /* PBXTargetDependency */,
+				A1B2C3D4000100000000000F /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -238,6 +286,23 @@
 			);
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A1B2C3D4000100000000000A /* RamzWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1B2C3D40001000000000011 /* Build configuration list for PBXNativeTarget "RamzWatch" */;
+			buildPhases = (
+				A1B2C3D4000100000000000B /* Sources */,
+				A1B2C3D4000100000000000D /* Frameworks */,
+				A1B2C3D4000100000000000C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RamzWatch;
+			productName = RamzWatch;
+			productReference = A1B2C3D40001000000000007 /* RamzWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -255,6 +320,9 @@
 						TestTargetID = 97C146ED1CF9000F007C117D;
 					};
 					7BF319BE2A32E03CD12FF372 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					A1B2C3D4000100000000000A = {
 						CreatedOnToolsVersion = 15.0;
 					};
 					97C146ED1CF9000F007C117D = {
@@ -283,6 +351,7 @@
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
 				7BF319BE2A32E03CD12FF372 /* ScanWidget */,
+				A1B2C3D4000100000000000A /* RamzWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -311,6 +380,14 @@
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D4000100000000000C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1B2C3D40001000000000003 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -377,6 +454,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1B2C3D4000100000000000B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1B2C3D40001000000000001 /* RamzWatchApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -390,6 +475,12 @@
 			name = ScanWidget;
 			target = 7BF319BE2A32E03CD12FF372 /* ScanWidget */;
 			targetProxy = 782F4698438D23ACFA5AA5A7 /* PBXContainerItemProxy */;
+		};
+		A1B2C3D4000100000000000F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = RamzWatch;
+			target = A1B2C3D4000100000000000A /* RamzWatch */;
+			targetProxy = A1B2C3D4000100000000000E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -797,6 +888,101 @@
 			};
 			name = Profile;
 		};
+		A1B2C3D40001000000000012 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1B2C3D40001000000000006 /* RamzWatch.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RamzWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.alhasan.ramz.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VERSIONING_SYSTEM = "apple-generic";
+				WATCHOS_DEPLOYMENT_TARGET = 9.0;
+			};
+			name = Debug;
+		};
+		A1B2C3D40001000000000013 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1B2C3D40001000000000006 /* RamzWatch.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RamzWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.alhasan.ramz.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VERSIONING_SYSTEM = "apple-generic";
+				WATCHOS_DEPLOYMENT_TARGET = 9.0;
+			};
+			name = Release;
+		};
+		A1B2C3D40001000000000014 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1B2C3D40001000000000006 /* RamzWatch.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				ENABLE_BITCODE = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RamzWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.alhasan.ramz.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VERSIONING_SYSTEM = "apple-generic";
+				WATCHOS_DEPLOYMENT_TARGET = 9.0;
+			};
+			name = Profile;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -836,6 +1022,16 @@
 				5983B627D02D7EE91A432278 /* Debug */,
 				65F1CCFA91436B3243FCD6B6 /* Release */,
 				D254BCEB9BA81E3E489E31AC /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1B2C3D40001000000000011 /* Build configuration list for PBXNativeTarget "RamzWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1B2C3D40001000000000012 /* Debug */,
+				A1B2C3D40001000000000013 /* Release */,
+				A1B2C3D40001000000000014 /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

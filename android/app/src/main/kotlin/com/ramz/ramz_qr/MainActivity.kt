@@ -37,6 +37,12 @@ class MainActivity : FlutterFragmentActivity() {
     /** قناة "ramz/video": فيديو الستوري المتحرك. */
     private val storyVideo = StoryVideoEncoder()
 
+    /** قناة "ramz/nfc": الكتابة على ستيكرات NFC. */
+    private val nfcWriter by lazy { NfcWriter(this) }
+
+    /** قناة "ramz/ocr": نسخ النص من الصور. */
+    private val textReader by lazy { TextReader(applicationContext) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         routeRamzLink(intent)
         super.onCreate(savedInstanceState)
@@ -92,6 +98,8 @@ class MainActivity : FlutterFragmentActivity() {
         }
 
         MethodChannel(messenger, VIDEO_CHANNEL).setMethodCallHandler(storyVideo::handle)
+        MethodChannel(messenger, NFC_CHANNEL).setMethodCallHandler(nfcWriter::handle)
+        MethodChannel(messenger, OCR_CHANNEL).setMethodCallHandler(textReader::handle)
 
         MethodChannel(messenger, WIFI_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
@@ -112,6 +120,12 @@ class MainActivity : FlutterFragmentActivity() {
         sharedImageChannel?.setMethodCallHandler(null)
         sharedImageChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onPause() {
+        // reader mode بيوقف لحاله لما نطلع من التطبيق، فبنلغي الكتابة المستنية.
+        nfcWriter.dispose()
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -189,6 +203,8 @@ class MainActivity : FlutterFragmentActivity() {
         private const val TAG = "Ramz"
         private const val SHARED_IMAGE_CHANNEL = "ramz/shared_image"
         private const val VIDEO_CHANNEL = "ramz/video"
+        private const val NFC_CHANNEL = "ramz/nfc"
+        private const val OCR_CHANNEL = "ramz/ocr"
         private const val WIFI_CHANNEL = "ramz/wifi"
         private const val CAPTURE_CHANNEL = "ramz/capture"
 
