@@ -4,4 +4,7 @@
     <string name="scan_widget_label">Scan</string>
     <string name="scan_widget_description">Opens Ramz straight to the camera to scan a code.</string>
     <string name="scan_tile_label">Scan QR</string>
+    <string name="code_widget_name">My code</string>
+    <string name="code_widget_description">A code you pick in Ramz (menu, Wi-Fi, your links) on your home screen.</string>
+    <string name="code_widget_empty">Open Ramz and pick a code to show here</string>
 </resources>

@@ -1,6 +1,7 @@
 import Flutter
 import NetworkExtension
 import UIKit
+import WidgetKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -24,6 +25,10 @@ import UIKit
     // معاينات برو: نعرف بالسكرين شوت وتسجيل الشاشة.
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RamzCapture") {
       RamzCapture.register(with: registrar)
+    }
+    // ويدجت "رمزي": رمز بيختاره المستخدم عالشاشة الرئيسية.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RamzCodeWidget") {
+      RamzCodeWidget.register(with: registrar)
     }
   }
 }
@@ -182,5 +187,69 @@ final class RamzCapture: NSObject, FlutterPlugin {
     DispatchQueue.main.async {
       self.channel.invokeMethod("captured", arguments: RamzCapture.isCaptured())
     }
+  }
+}
+
+/// ويدجت "رمزي" على القناة "ramz/code_widget" (الجانب الثاني في lib/native/code_widget.dart).
+///
+/// ما في App Group: الصورة والعنوان بينحفظوا بعنصر Keychain بمجموعة مشتركة
+/// (keychain-access-groups بـ Runner.entitlements و ScanWidget.entitlements)،
+/// وإضافة الويدجت بتقرأه. هاي المجموعة ما بتحتاج تسجيل ببوابة آبل.
+final class RamzCodeWidget: NSObject, FlutterPlugin {
+  private static let channelName = "ramz/code_widget"
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: channelName, binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(RamzCodeWidget(), channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "save":
+      let args = call.arguments as? [String: Any] ?? [:]
+      guard let png = (args["png"] as? FlutterStandardTypedData)?.data else {
+        result(false)
+        return
+      }
+      let payload: [String: Any] = [
+        "png": png,
+        "title": args["title"] as? String ?? "",
+        "id": args["id"] as? String ?? "",
+      ]
+      guard
+        let blob = try? PropertyListSerialization.data(
+          fromPropertyList: payload, format: .binary, options: 0)
+      else {
+        result(false)
+        return
+      }
+      let ok = RamzSharedKeychain.write(blob)
+      if #available(iOS 14.0, *) {
+        WidgetCenter.shared.reloadTimelines(ofKind: "CodeWidget")
+      }
+      result(ok)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+}
+
+/// عنصر Keychain وحيد بيتشارك مع الويدجت. بدون kSecAttrAccessGroup بينحفظ بأول
+/// مجموعة بـ keychain-access-groups (المشتركة)، والويدجت بيدوّر بكل مجموعاته.
+enum RamzSharedKeychain {
+  static let service = "com.alhasan.ramz.widget"
+  static let account = "code_widget"
+
+  static func write(_ data: Data) -> Bool {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: account,
+    ]
+    SecItemDelete(query as CFDictionary)
+    var add = query
+    add[kSecValueData as String] = data
+    add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+    return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
   }
 }

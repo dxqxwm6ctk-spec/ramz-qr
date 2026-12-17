@@ -12,11 +12,14 @@ import 'package:share_plus/share_plus.dart';
 
 import '../data/history_store.dart';
 import '../data/link_check.dart';
+import '../data/pro.dart';
 import '../data/qr_content.dart';
 import '../data/qr_item.dart';
 import '../data/settings.dart';
 import '../l10n.dart';
+import '../native/code_widget.dart';
 import '../theme.dart';
+import '../widgets/code_widget_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_sheet.dart';
 import '../widgets/link_guard.dart';
@@ -25,6 +28,7 @@ import '../widgets/social_badge.dart';
 import '../widgets/special_cards.dart';
 import '../widgets/wifi_join_button.dart';
 import 'create_screen.dart';
+import 'paywall_screen.dart' show ProBadge;
 import 'poster_studio_screen.dart';
 
 // ---------------------------------------------------------------------------
@@ -525,6 +529,15 @@ class _ResultScreenState extends State<ResultScreen> {
               subtitle: folder?.name,
               onTap: () => Navigator.pop(c, 'folder'),
             ),
+            if (!item.isLinear && CodeWidget.supported)
+              SheetRow(
+                leading: Icon(Icons.widgets_outlined,
+                    size: 20, color: AppColors.tx2),
+                title: tr('عالشاشة الرئيسية', 'On the home screen'),
+                subtitle: tr('ويدجت فيه هالرمز', 'A widget showing this code'),
+                trailing: Pro.instance.isPro ? null : ProBadge(small: true),
+                onTap: () => Navigator.pop(c, 'widget'),
+              ),
             SheetRow(
               leading: Icon(Icons.text_snippet_outlined,
                   size: 20, color: AppColors.tx2),
@@ -549,6 +562,8 @@ class _ResultScreenState extends State<ResultScreen> {
         await HistoryStore.instance.toggleFavorite(item.id);
       case 'folder':
         await _moveToFolder(item);
+      case 'widget':
+        await showCodeWidgetSheet(context, item);
       case 'text':
         await _shareText(item, origin);
       case 'delete':

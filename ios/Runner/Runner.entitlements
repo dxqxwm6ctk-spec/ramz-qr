@@ -4,5 +4,9 @@
 <dict>
 	<key>com.apple.developer.networking.HotspotConfiguration</key>
 	<true/>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.alhasan.ramz.shared</string>
+	</array>
 </dict>
 </plist>

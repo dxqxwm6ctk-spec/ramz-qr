@@ -10,6 +10,7 @@ import 'native/launch_actions.dart';
 import 'native/shared_image.dart';
 import 'screens/home_shell.dart';
 import 'screens/nav.dart';
+import 'screens/result_screen.dart';
 import 'theme.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -26,6 +27,14 @@ Future<void> main() async {
   await LaunchActions.init(onScan: () {
     rootNavigatorKey.currentState?.popUntil((r) => r.isFirst);
     homeTab.value = Tabs.scan;
+  }, onCode: (id) {
+    // ويدجت "رمزي": نفتح نفس الرمز.
+    if (HistoryStore.instance.byId(id) == null) return;
+    final nav = rootNavigatorKey.currentState;
+    if (nav == null) return;
+    nav.popUntil((r) => r.isFirst);
+    nav.push(MaterialPageRoute<void>(
+        builder: (_) => ResultScreen(itemId: id)));
   });
   // صورة أو لقطة شاشة مشاركة من تطبيق ثاني (أندرويد): نقرأ الرمز اللي فيها.
   await SharedImage.init(rootNavigatorKey);

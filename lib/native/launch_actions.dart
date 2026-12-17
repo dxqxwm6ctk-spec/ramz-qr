@@ -31,6 +31,7 @@ class LaunchActions {
   static const QuickActions _quickActions = QuickActions();
 
   static void Function()? _onScan;
+  static void Function(String id)? _onCode;
   static bool _initialized = false;
   static StreamSubscription<Uri?>? _widgetClicks;
   static DateTime? _lastScanAt;
@@ -40,8 +41,12 @@ class LaunchActions {
   ///
   /// [onScan] بيتنادى بعد رسم إطار، فآمن تعمل فيه setState أو تنقّل بين الشاشات.
   /// ما بيعمل إشي على الويب أو داخل الاختبارات، وأي خطأ من الإضافات بينطبع وبس.
-  static Future<void> init({required void Function() onScan}) async {
+  static Future<void> init({
+    required void Function() onScan,
+    void Function(String id)? onCode,
+  }) async {
     _onScan = onScan;
+    _onCode = onCode;
     if (!_supported || _initialized) return;
     _initialized = true;
     WidgetsFlutterBinding.ensureInitialized();
@@ -101,8 +106,25 @@ class LaunchActions {
   }
 
   static void _handleUri(Uri? uri) {
-    if (uri == null || !isScanLink(uri)) return;
+    if (uri == null) return;
+    final id = codeLinkId(uri);
+    if (id != null) {
+      if (id.isEmpty) return;
+      final binding = WidgetsBinding.instance;
+      binding.addPostFrameCallback((_) => _onCode?.call(id));
+      binding.scheduleFrame();
+      return;
+    }
+    if (!isScanLink(uri)) return;
     _requestScan();
+  }
+
+  /// رابط ويدجت "رمزي" (ramz://code?homeWidget&id=…): بيرجّع رقم الرمز
+  /// (أو نص فاضي إذا الويدجت لسا فاضي)، و null إذا مش هالرابط.
+  static String? codeLinkId(Uri uri) {
+    if (uri.scheme.toLowerCase() != 'ramz') return null;
+    if (uri.host.toLowerCase() != 'code') return null;
+    return uri.queryParameters['id'] ?? '';
   }
 
   static void _requestScan() {

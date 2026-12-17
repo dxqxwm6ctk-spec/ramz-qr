@@ -9,6 +9,7 @@ import '../data/settings.dart';
 import '../l10n.dart';
 import '../native/launch_actions.dart';
 import '../theme.dart';
+import '../widgets/code_widget_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_sheet.dart';
 import '../widgets/link_guard.dart';
@@ -259,6 +260,15 @@ class ToolsScreen extends StatelessWidget {
             ),
           ]),
           _section(tr('الوصول السريع', 'Quick access'), [
+            _Tool(
+              icon: Icons.qr_code_2_rounded,
+              color: Color(0xFFB06AE0),
+              title: tr('رمزك عالشاشة الرئيسية', 'Your code on home screen'),
+              subtitle: tr('المنيو أو الواي فاي جاهز للمسح دايمًا',
+                  'Menu or Wi-Fi always ready to scan'),
+              trailing: _ProTag(),
+              onTap: () => pickCodeForWidget(context),
+            ),
             _Tool(
               icon: Icons.widgets_outlined,
               color: Color(0xFF29B6A6),
