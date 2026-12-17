@@ -495,7 +495,7 @@ class _DesignEditorScreenState extends State<DesignEditorScreen> {
             SizedBox(width: 10),
             Expanded(
               child: Text(
-                tr('تصميم من الصفر', 'Design from scratch'),
+                tr('تصميمك', 'Your design'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

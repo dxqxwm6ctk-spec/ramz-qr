@@ -13,6 +13,7 @@ import 'package:ramz_qr/data/pro.dart';
 import 'package:ramz_qr/data/qr_item.dart';
 import 'package:ramz_qr/data/settings.dart';
 import 'package:ramz_qr/design/design_samples.dart';
+import 'package:ramz_qr/native/capture_guard.dart';
 import 'package:ramz_qr/screens/create_screen.dart';
 import 'package:ramz_qr/screens/design_editor_screen.dart';
 import 'package:ramz_qr/screens/home_shell.dart';
@@ -70,7 +71,10 @@ ProductDetails _p(ProPlan plan, String price, double raw) => ProductDetails(
     rawPrice: raw,
     currencyCode: 'USD');
 
-Widget _wrap(Widget child, String lang) => MaterialApp(
+Widget _wrap(Widget child, String lang) => RepaintBoundary(
+    key: const ValueKey('shot'),
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       locale: Locale(lang),
       supportedLocales: const [Locale('ar'), Locale('en')],
@@ -79,8 +83,8 @@ Widget _wrap(Widget child, String lang) => MaterialApp(
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: RepaintBoundary(key: const ValueKey('shot'), child: child),
-    );
+      home: child,
+    ));
 
 void main() {
   final on = Platform.environment['PREVIEW'] != null;
@@ -231,6 +235,19 @@ void main() {
         await shot(tester, '$lang-editor-pro');
       }, skip: !on);
 
+      testWidgets('screenshot prompt', (tester) async {
+        await phone(tester);
+        await tester.pumpWidget(_wrap(
+            DesignEditorScreen(
+                item: links(lang), initial: sampleOpeningDesign('p-links')),
+            lang));
+        await settle(tester);
+        final ctx = tester.element(find.byType(DesignEditorScreen));
+        showScreenshotProPrompt(ctx, ProFeature.design);
+        await settle(tester);
+        await shot(tester, '$lang-prompt');
+      }, skip: !on);
+
       testWidgets('studio work fields', (tester) async {
         await phone(tester, h: 6400);
         await tester.pumpWidget(_wrap(PosterStudioScreen(item: links(lang)), lang));
@@ -238,6 +255,12 @@ void main() {
         final chip = find.text(lang == 'en' ? 'Work & jobs' : 'شغل ووظائف');
         await tester.tap(chip.first);
         await settle(tester);
+        final apply = find.text(lang == 'en' ? 'Apply for a job' : 'قدّم على وظيفة');
+        if (apply.evaluate().isNotEmpty) {
+          await tester.ensureVisible(apply.first);
+          await tester.tap(apply.first);
+          await settle(tester);
+        }
         await shot(tester, '$lang-studio-work');
       }, skip: !on);
 

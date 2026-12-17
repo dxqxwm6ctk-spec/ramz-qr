@@ -1,8 +1,8 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ramz_qr/data/history_store.dart';
 import 'package:ramz_qr/data/pro.dart';
@@ -27,7 +27,41 @@ final _item = QrItem(
 
 QrItem? _lookup(String id) => id == _item.id ? _item : null;
 
+Future<void> _loadFonts() async {
+  Future<void> load(String family, List<String> files) async {
+    final loader = FontLoader(family);
+    for (final f in files) {
+      final bytes = File(f).readAsBytesSync();
+      loader.addFont(Future.value(ByteData.sublistView(bytes)));
+    }
+    await loader.load();
+  }
+
+  await load('Marhey',
+      ['assets/fonts/Marhey-Regular.ttf', 'assets/fonts/Marhey-Bold.ttf']);
+  await load('Lalezar', ['assets/fonts/Lalezar-Regular.ttf']);
+  await load('Amiri',
+      ['assets/fonts/Amiri-Regular.ttf', 'assets/fonts/Amiri-Bold.ttf']);
+  const g = 'assets/google_fonts';
+  await load('Readex', [
+    '$g/ReadexPro-Regular.ttf',
+    '$g/ReadexPro-Medium.ttf',
+    '$g/ReadexPro-SemiBold.ttf',
+    '$g/ReadexPro-Bold.ttf',
+  ]);
+  final flutterRoot =
+      Platform.environment['FLUTTER_ROOT'] ?? '/home/claude/flutter';
+  await load('MaterialIcons', [
+    '$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'
+  ]);
+}
+
 void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    if (Platform.environment['DESIGN_SAMPLES'] != null) await _loadFonts();
+  });
+
   test('التصميم بينحفظ ويرجع زي ما هو', () {
     final d = sampleOpeningDesign(_item.id, size: PosterSize.portrait);
     final back = DesignDoc.decode(d.encode())!;
@@ -59,7 +93,7 @@ void main() {
       PosterSize.card,
     ]) {
       final d = sampleOpeningDesign(_item.id, size: s);
-      final png = await renderDesignPng(d, _lookup, watermark: s == PosterSize.story);
+      final png = await renderDesignPng(d, _lookup, watermark: s == PosterSize.card);
       final codec = await ui.instantiateImageCodec(Uint8List.fromList(png));
       final frame = await codec.getNextFrame();
       expect(frame.image.width, s.pixels.width.round());
@@ -124,7 +158,7 @@ void main() {
           child: DesignEditorScreen(item: _item)),
     ));
     await tester.pump();
-    expect(find.text('تصميم من الصفر'), findsOneWidget);
+    expect(find.text('تصميمك'), findsOneWidget);
     // المجاني بيشوف إنه بيقدر يجرّب.
     expect(find.textContaining('جرّب كل اشي'), findsOneWidget);
 
