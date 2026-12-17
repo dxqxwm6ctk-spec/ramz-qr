@@ -9,6 +9,7 @@ import 'package:image/image.dart' as img;
 import 'package:ramz_qr/data/animated_export.dart';
 import 'package:ramz_qr/data/pro.dart';
 import 'package:ramz_qr/data/settings.dart';
+import 'package:ramz_qr/native/launch_actions.dart';
 import 'package:ramz_qr/screens/paywall_screen.dart';
 import 'package:ramz_qr/theme.dart';
 import 'package:ramz_qr/widgets/animated_export_sheet.dart';
@@ -53,6 +54,13 @@ void main() {
     expect(a4.bottom, lessThan(1280));
     final square = storyDesignRect(size, 1080, 1080);
     expect(square.width, closeTo(576, .5)); // ٨٠٪ من العرض
+  });
+
+  test('رابط ويدجت "رمزي" بيفتح الرمز الصح', () {
+    expect(LaunchActions.codeLinkId(Uri.parse('ramz://code?homeWidget&id=abc')), 'abc');
+    expect(LaunchActions.codeLinkId(Uri.parse('ramz://code?homeWidget')), '');
+    expect(LaunchActions.codeLinkId(Uri.parse('ramz://scan')), isNull);
+    expect(LaunchActions.codeLinkId(Uri.parse('https://code?id=1')), isNull);
   });
 
   test('مقاس الفيديو مضاعفات ١٦', () {

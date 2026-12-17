@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ramz_qr/theme.dart';
 import 'package:ramz_qr/data/history_store.dart';
 import 'package:ramz_qr/data/qr_item.dart';
 import 'package:ramz_qr/screens/result_screen.dart';
@@ -66,7 +67,7 @@ void main() {
     }
 
     await tester.pumpWidget(_wrap(const HistoryScreen()));
-    expect(find.textContaining('١١'), findsWidgets);
+    expect(find.textContaining(arDigits(QrType.values.length)), findsWidgets);
     final fav = find.text('المفضلة', skipOffstage: false);
     await tester.ensureVisible(fav);
     await tester.pump();
