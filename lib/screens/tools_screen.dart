@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 import '../data/link_check.dart';
@@ -21,7 +22,9 @@ import 'create_screen.dart';
 import 'history_screen.dart';
 import 'art_qr_screen.dart';
 import 'inventory_screen.dart';
+import 'loyalty_screen.dart';
 import 'nfc_write_screen.dart';
+import 'price_labels_screen.dart';
 import 'ocr_screen.dart';
 import 'watch_codes_screen.dart';
 import 'nav.dart';
@@ -207,8 +210,9 @@ class ToolsScreen extends StatelessWidget {
               icon: Icons.document_scanner_outlined,
               color: Color(0xFF8C7CF0),
               title: tr('نسخ النص من صورة', 'Text from photo'),
-              subtitle: tr('عربي وإنجليزي، بدون نت',
-                  'Arabic and English, offline'),
+              subtitle: defaultTargetPlatform == TargetPlatform.android
+                  ? tr('إنجليزي وأرقام، بدون نت', 'English and numbers, offline')
+                  : tr('عربي وإنجليزي، بدون نت', 'Arabic and English, offline'),
               trailing: _ProTag(),
               onTap: () => _push(context, const OcrScreen()),
             ),
@@ -251,6 +255,24 @@ class ToolsScreen extends StatelessWidget {
               trailing: _ProTag(),
               onTap: () =>
                   _push(context, const BulkCreateScreen(stickers: true)),
+            ),
+            _Tool(
+              icon: Icons.loyalty_outlined,
+              color: Color(0xFFE5534B),
+              title: tr('بطاقة ولاء', 'Loyalty card'),
+              subtitle: tr('ختم مع كل شراء، وهدية بالآخر',
+                  'A stamp with every purchase, a reward at the end'),
+              trailing: _ProTag(),
+              onTap: () => _push(context, const LoyaltyScreen()),
+            ),
+            _Tool(
+              icon: Icons.local_offer_outlined,
+              color: Color(0xFF2FB35A),
+              title: tr('ملصقات الأسعار', 'Price labels'),
+              subtitle: tr('باركود EAN-13 واسم وسعر، على ورق A4',
+                  'EAN-13 barcode, name and price, on A4 sheets'),
+              trailing: _ProTag(),
+              onTap: () => _push(context, const PriceLabelsScreen()),
             ),
           ]),
           _section(tr('للفعاليات والمشاريع', 'Events & projects'), [

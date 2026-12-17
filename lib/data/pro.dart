@@ -65,6 +65,8 @@ enum ProFeature {
   nfc,
   ocr,
   watch,
+  loyalty,
+  labels,
 }
 
 extension ProFeatureInfo on ProFeature {
@@ -108,12 +110,20 @@ extension ProFeatureInfo on ProFeature {
             'Copying text from photos is part of Pro'),
         ProFeature.watch => tr('رموزك على Apple Watch من برو',
             'Your codes on Apple Watch are part of Pro'),
+        ProFeature.loyalty => tr(
+            'أكثر من ${arDigits('$kFreeLoyaltyCustomers')} زباين ببطاقة الولاء والتصدير من برو',
+            'More than $kFreeLoyaltyCustomers loyalty customers and export are part of Pro'),
+        ProFeature.labels => tr('طباعة ملصقات الأسعار و PDF من برو',
+            'Printing price labels and PDF are part of Pro'),
       };
 }
 
 /// حدود النسخة المجانية.
 const kFreeFolders = 3;
 const kFreeHuntStations = 3;
+
+/// بطاقة الولاء: المجاني بيجرّبها لحد هالعدد من الزباين.
+const kFreeLoyaltyCustomers = 5;
 
 /// قوالب الشخصيات والأفكار المجانية (الباقي برو).
 const kFreeTemplateIds = {

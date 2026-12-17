@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -110,8 +111,11 @@ class _OcrScreenState extends State<OcrScreen> {
         child: Column(children: [
           ScreenHeader(
             title: tr('نسخ النص من صورة', 'Copy text from a photo'),
-            subtitle: tr('عربي وإنجليزي، على جوالك بدون نت',
-                'Arabic and English, on your phone, offline'),
+            subtitle: defaultTargetPlatform == TargetPlatform.android
+                ? tr('إنجليزي وأرقام، على جوالك بدون نت',
+                    'English and numbers, on your phone, offline')
+                : tr('عربي وإنجليزي، على جوالك بدون نت',
+                    'Arabic and English, on your phone, offline'),
             busy: _busy,
             trailing: [if (!pro) ProBadge()],
           ),
