@@ -15,6 +15,7 @@ import '../widgets/color_picker.dart';
 import '../widgets/common.dart';
 import '../widgets/design_gallery.dart';
 import '../widgets/qr_view.dart';
+import '../widgets/social_badge.dart';
 import 'paywall_screen.dart';
 import 'result_screen.dart';
 
@@ -66,6 +67,11 @@ _TypeField _fieldFor(QrType t) => switch (t) {
           '@username',
           TextInputType.url,
           TextDirection.ltr),
+      QrType.links => _TypeField(
+          tr('اسمك أو اسم مشروعك', 'Your name or business'),
+          tr('مثلًا: مقهى رَمز', 'e.g. Ramz Café'),
+          TextInputType.text,
+          null),
       QrType.product => _TypeField(tr('الرقم', 'Number'), '6291041500213',
           TextInputType.number, TextDirection.ltr),
       QrType.secret => _TypeField(
@@ -205,6 +211,9 @@ class _CreateScreenState extends State<CreateScreen> {
 
   String _security = 'WPA';
   String _network = SocialNet.all.first.id;
+
+  /// روابط بطاقة "روابطي": المنصة وحقل الكتابة.
+  final List<(String, TextEditingController)> _links = [];
   DateTime? _start;
   DateTime? _end;
   String? _error;
@@ -244,10 +253,17 @@ class _CreateScreenState extends State<CreateScreen> {
       _location.text = f['location'] ?? '';
       _security = f['security'] ?? 'WPA';
       _network = SocialNet.byId(f['network'] ?? '').id;
+      for (final l in LinkEntry.decode(f['links'])) {
+        _links.add((l.network, _linkCtl(l.value)));
+      }
       _start = DateTime.tryParse(f['start'] ?? '');
       _end = DateTime.tryParse(f['end'] ?? '');
     } else if (widget.startType != null && widget.startType != QrType.product) {
       _type = widget.startType!;
+    }
+    if (_links.isEmpty) {
+      _links.add(('instagram', _linkCtl('')));
+      _links.add(('whatsapp', _linkCtl('')));
     }
     _caption.text = _style.caption;
     for (final c in [_main, _password, _name, _message, _location, _confirm]) {
@@ -277,6 +293,11 @@ class _CreateScreenState extends State<CreateScreen> {
 
   void _changed() => setState(() => _error = null);
 
+  TextEditingController _linkCtl(String text) =>
+      TextEditingController(text: text)..addListener(_changed);
+
+  static const _maxLinks = 8;
+
   void _captionChanged() {
     final text = _caption.text;
     if (text == _style.caption) return;
@@ -304,6 +325,9 @@ class _CreateScreenState extends State<CreateScreen> {
       _confirm
     ]) {
       c.dispose();
+    }
+    for (final l in _links) {
+      l.$2.dispose();
     }
     super.dispose();
   }
@@ -358,6 +382,11 @@ class _CreateScreenState extends State<CreateScreen> {
           'end': _end!.toIso8601String(),
         if (_type == QrType.event) 'location': _location.text,
         if (_type == QrType.social) 'network': _network,
+        if (_type == QrType.links)
+          'links': LinkEntry.encode([
+            for (final l in _links)
+              if (l.$2.text.trim().isNotEmpty) LinkEntry(l.$1, l.$2.text.trim())
+          ]),
       };
 
   String? _validate() {
@@ -413,6 +442,10 @@ class _CreateScreenState extends State<CreateScreen> {
         }
         if (_password.text != _confirm.text) {
           return tr('كلمتين السر مش متطابقات', "The passwords don't match");
+        }
+      case QrType.links:
+        if (!_links.any((l) => l.$2.text.trim().isNotEmpty)) {
+          return tr('أضف رابط واحد على الأقل', 'Add at least one link');
         }
       case QrType.social:
         if (v.contains('://')) {
@@ -569,7 +602,8 @@ class _CreateScreenState extends State<CreateScreen> {
         _name,
         _message,
         _location,
-        _confirm
+        _confirm,
+        for (final l in _links) l.$2,
       ]) {
         c.clear();
       }
@@ -971,6 +1005,7 @@ class _CreateScreenState extends State<CreateScreen> {
         dir: f.dir,
         maxLines: _type == QrType.text || _type == QrType.secret ? 5 : 1,
       ),
+      if (_type == QrType.links) ..._linksEditor(),
       ..._extraFields(),
     ];
   }
@@ -1183,6 +1218,132 @@ class _CreateScreenState extends State<CreateScreen> {
     );
   }
 
+  List<Widget> _linksEditor() => [
+        SizedBox(height: 18),
+        SectionLabel(tr('حساباتك وروابطك', 'Your accounts and links')),
+        SizedBox(height: 10),
+        for (final (i, l) in _links.indexed) ...[
+          _linkRow(i, l.$1, l.$2),
+          SizedBox(height: 8),
+        ],
+        if (_links.length < _maxLinks)
+          Tap(
+            onTap: () async {
+              final id = await _pickNet(context, null);
+              if (id == null || !mounted) return;
+              setState(() => _links.add((id, _linkCtl(''))));
+            },
+            semanticLabel: tr('أضف رابط', 'Add a link'),
+            child: Container(
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.limeSoft,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.limeLine),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.add_rounded, size: 18, color: AppColors.accent),
+                SizedBox(width: 6),
+                Text(tr('أضف رابط', 'Add a link'),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600, color: AppColors.accent)),
+              ]),
+            ),
+          ),
+        SizedBox(height: 10),
+        _note(
+          Icons.contact_page_outlined,
+          tr('اللي بيمسح الرمز بيطلعله كرت فيه كل روابطك، وبيقدر يحفظه بجهاته بضغطة.',
+              'Whoever scans it gets a card with all your links and can save it to contacts in one tap.'),
+        ),
+      ];
+
+  Widget _linkRow(int i, String netId, TextEditingController c) {
+    final net = SocialNet.byId(netId);
+    final hint = switch (netId) {
+      'website' => 'example.com',
+      'email' => 'name@example.com',
+      'whatsapp' => '+962 7X XXX XXXX',
+      _ => '@username',
+    };
+    return Row(
+      children: [
+        Tap(
+          onTap: () async {
+            final id = await _pickNet(context, netId);
+            if (id == null || !mounted) return;
+            setState(() => _links[i] = (id, c));
+          },
+          semanticLabel: net.name,
+          child: Container(
+            height: 52,
+            padding: EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: AppColors.s1,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.line2),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              SocialBadge(net, size: 26),
+              SizedBox(width: 4),
+              Icon(Icons.expand_more_rounded, size: 18, color: AppColors.mut),
+            ]),
+          ),
+        ),
+        SizedBox(width: 8),
+        Expanded(
+          child: _field(c,
+              hint: hint,
+              keyboard: switch (netId) {
+                'email' => TextInputType.emailAddress,
+                'whatsapp' => TextInputType.phone,
+                _ => TextInputType.url,
+              },
+              dir: TextDirection.ltr),
+        ),
+        if (_links.length > 1)
+          IconButton(
+            tooltip: tr('احذف', 'Remove'),
+            onPressed: () => setState(() {
+              _links.removeAt(i).$2.dispose();
+            }),
+            icon: Icon(Icons.close_rounded, size: 20, color: AppColors.mut),
+          ),
+      ],
+    );
+  }
+
+  Future<String?> _pickNet(BuildContext context, String? current) {
+    return showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.s1,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final n in SocialNet.forLinks)
+                _pill(
+                  label: n.id == 'website'
+                      ? tr('موقع', 'Website')
+                      : n.id == 'email'
+                          ? tr('بريد', 'Email')
+                          : n.name,
+                  selected: n.id == current,
+                  leading: SocialBadge(n, size: 22),
+                  onTap: () => Navigator.pop(c, n.id),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _networkChips() {
     return Wrap(
       spacing: 8,
@@ -1193,7 +1354,12 @@ class _CreateScreenState extends State<CreateScreen> {
             label: n.name,
             selected: n.id == _network,
             ltr: true,
+            leading: SocialBadge(n, size: 22),
             onTap: () => setState(() {
+              // إذا الشعار شعار المنصة القديمة، بنبدّله مع المنصة.
+              if (_style.logoSocial == _network) {
+                _style = _style.copyWith(logo: 'social:${n.id}');
+              }
               _network = n.id;
               _error = null;
             }),
@@ -1208,6 +1374,7 @@ class _CreateScreenState extends State<CreateScreen> {
     required VoidCallback onTap,
     bool ltr = false,
     IconData? icon,
+    Widget? leading,
   }) {
     return Tap(
       onTap: onTap,
@@ -1226,7 +1393,10 @@ class _CreateScreenState extends State<CreateScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon != null) ...[
+            if (leading != null) ...[
+              leading,
+              SizedBox(width: 7),
+            ] else if (icon != null) ...[
               Icon(icon,
                   size: 17, color: selected ? AppColors.onLime : AppColors.tx2),
               SizedBox(width: 6),
@@ -1711,6 +1881,20 @@ class _CreateScreenState extends State<CreateScreen> {
     );
   }
 
+  /// شعارات المنصات بالترتيب: المنصة المختارة أول.
+  List<SocialNet> get _logoNets {
+    final first = switch (_type) {
+      QrType.social => SocialNet.byId(_network),
+      QrType.whatsapp => SocialNet.whatsapp,
+      _ => null,
+    };
+    return [
+      if (first != null) first,
+      for (final n in [...SocialNet.all, SocialNet.whatsapp])
+        if (n.id != first?.id) n,
+    ];
+  }
+
   Widget _logoTab() {
     final s = _style;
     final file = s.logoFile;
@@ -1758,6 +1942,13 @@ class _CreateScreenState extends State<CreateScreen> {
                       },
                     ),
             ),
+            for (final n in _logoNets)
+              _logoTile(
+                label: n.name,
+                selected: s.logoSocial == n.id,
+                onTap: () => _restyle(_style.copyWith(logo: 'social:${n.id}')),
+                child: SocialBadge(n, size: 30, rounded: true),
+              ),
             for (final i in logoIcons)
               _logoTile(
                 label: tr('أيقونة', 'Icon'),
@@ -1770,6 +1961,16 @@ class _CreateScreenState extends State<CreateScreen> {
               ),
           ],
         ),
+        if (s.hasLogo) ...[
+          SizedBox(height: 18),
+          SectionLabel(tr('حجم الشعار', 'Logo size')),
+          SizedBox(height: 10),
+          _segmented<LogoSize>(
+            [for (final z in LogoSize.values) (z, z.label)],
+            s.logoSize,
+            (z) => _restyle(_style.copyWith(logoSize: z)),
+          ),
+        ],
         SizedBox(height: 14),
         _note(
           Icons.verified_user_outlined,

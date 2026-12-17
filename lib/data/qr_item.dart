@@ -22,6 +22,9 @@ enum QrType {
   whatsapp,
   event,
   social,
+
+  /// بطاقة "روابطي": كذا حساب ورابط برمز واحد (vCard فيه كل الروابط).
+  links,
   product,
 
   /// رمز دفع (EMVCo / Jo-QR): رَمز بيعرضه بس، ما بيدفع.
@@ -50,6 +53,7 @@ extension QrTypeInfo on QrType {
         QrType.whatsapp => tr('واتساب', 'WhatsApp'),
         QrType.event => tr('حدث', 'Event'),
         QrType.social => tr('سوشال ميديا', 'Social'),
+        QrType.links => tr('روابطي', 'My links'),
         QrType.product => tr('باركود', 'Barcode'),
         QrType.payment => tr('دفع', 'Payment'),
         QrType.invoice => tr('فاتورة', 'Invoice'),
@@ -67,6 +71,7 @@ extension QrTypeInfo on QrType {
         QrType.whatsapp => Icons.chat_outlined,
         QrType.event => Icons.event_outlined,
         QrType.social => Icons.alternate_email_rounded,
+        QrType.links => Icons.hub_outlined,
         QrType.product => Icons.barcode_reader,
         QrType.payment => Icons.payments_outlined,
         QrType.invoice => Icons.receipt_long_outlined,
@@ -85,6 +90,7 @@ extension QrTypeInfo on QrType {
         QrType.whatsapp => const Color(0xFFB9F5C8),
         QrType.event => const Color(0xFFFFD6E8),
         QrType.social => const Color(0xFFFFDCC2),
+        QrType.links => const Color(0xFFE3D7FF),
         QrType.product => const Color(0xFFDCE3EA),
         QrType.payment => const Color(0xFFCDEFD9),
         QrType.invoice => const Color(0xFFF1E4C8),
@@ -102,6 +108,7 @@ extension QrTypeInfo on QrType {
         QrType.whatsapp => const Color(0xFF0B4A1E),
         QrType.event => const Color(0xFF6B0F3A),
         QrType.social => const Color(0xFF5E2A00),
+        QrType.links => const Color(0xFF3B1E7A),
         QrType.product => const Color(0xFF1F2A36),
         QrType.payment => const Color(0xFF0D4227),
         QrType.invoice => const Color(0xFF4D3708),

@@ -152,6 +152,7 @@ class ToolsScreen extends StatelessWidget {
               QrType.whatsapp,
               QrType.sms,
               QrType.event,
+              QrType.links,
               QrType.social,
               QrType.wifi,
               QrType.contact,
@@ -280,6 +281,7 @@ class ToolsScreen extends StatelessWidget {
         QrType.sms => Color(0xFF5B8DEF),
         QrType.event => Color(0xFFE5654B),
         QrType.social => Color(0xFFB06AE0),
+        QrType.links => Color(0xFF7C5CFF),
         QrType.wifi => Color(0xFF29B6A6),
         QrType.contact => Color(0xFFF2A93B),
         QrType.secret => Color(0xFF8C7CF0),
@@ -293,6 +295,7 @@ class ToolsScreen extends StatelessWidget {
         QrType.event =>
           tr('موعد بينضاف للتقويم', 'An event for the calendar'),
         QrType.social => tr('حساباتك بضغطة', 'Your accounts in one scan'),
+        QrType.links => tr('كل حساباتك برمز واحد', 'All your accounts in one code'),
         QrType.wifi =>
           tr('الضيوف بيتصلوا بدون كلمة سر', 'Guests join without typing'),
         QrType.contact => tr('رقمك بيتحفظ فورًا', 'Saves your number'),

@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import '../l10n.dart';
 import 'emv_qr.dart';
 import 'invoice_qr.dart';
@@ -33,37 +35,94 @@ class ParsedQr {
   });
 }
 
-/// منصات السوشال ميديا (أسماء فقط، بدون شعارات).
+/// منصات التواصل: الاسم ولون المنصة وأيقونة بسيطة.
+///
+/// الأيقونات من خط Material (فيسبوك وتيك توك وسناب وتلغرام موجودين فيه)،
+/// والباقي أيقونة عامة أو حرف، بدون رسم شعارات الشركات نفسها.
 class SocialNet {
   final String id;
   final String name;
   final String host;
   final String Function(String user) url;
-  const SocialNet(this.id, this.name, this.host, this.url);
 
+  /// لون المنصة (وللإنستغرام لون ثاني للتدرّج).
+  final Color color;
+  final Color? color2;
+
+  /// أيقونة، أو [glyph] حرف/كلمة قصيرة إذا ما في أيقونة.
+  final IconData? icon;
+  final String? glyph;
+
+  /// لون الأيقونة فوق لون المنصة.
+  final Color ink;
+
+  /// نص يظهر قبل اسم المستخدم (@ أو فاضي).
+  final String prefix;
+
+  const SocialNet(
+    this.id,
+    this.name,
+    this.host,
+    this.url, {
+    required this.color,
+    this.color2,
+    this.icon,
+    this.glyph,
+    this.ink = Colors.white,
+    this.prefix = '@',
+  });
+
+  /// منصات نوع "سوشال ميديا".
   static final all = [
     SocialNet('instagram', 'Instagram', 'instagram.com',
-        (u) => 'https://instagram.com/$u'),
-    SocialNet('x', 'X', 'x.com', (u) => 'https://x.com/$u'),
+        (u) => 'https://instagram.com/$u',
+        color: const Color(0xFFF56040),
+        color2: const Color(0xFF833AB4),
+        icon: Icons.camera_alt_outlined),
     SocialNet('tiktok', 'TikTok', 'tiktok.com',
-        (u) => 'https://www.tiktok.com/@$u'),
-    SocialNet('facebook', 'Facebook', 'facebook.com',
-        (u) => 'https://facebook.com/$u'),
+        (u) => 'https://www.tiktok.com/@$u',
+        color: const Color(0xFF111111), icon: Icons.tiktok),
     SocialNet('snapchat', 'Snapchat', 'snapchat.com',
-        (u) => 'https://www.snapchat.com/add/$u'),
+        (u) => 'https://www.snapchat.com/add/$u',
+        color: const Color(0xFFFFFC00),
+        icon: Icons.snapchat,
+        ink: const Color(0xFF111111)),
+    SocialNet('x', 'X', 'x.com', (u) => 'https://x.com/$u',
+        color: const Color(0xFF111111), glyph: 'X'),
+    SocialNet('facebook', 'Facebook', 'facebook.com',
+        (u) => 'https://facebook.com/$u',
+        color: const Color(0xFF1877F2), icon: Icons.facebook, prefix: ''),
     SocialNet('youtube', 'YouTube', 'youtube.com',
-        (u) => 'https://youtube.com/@$u'),
+        (u) => 'https://youtube.com/@$u',
+        color: const Color(0xFFFF0000), icon: Icons.play_arrow_rounded),
     SocialNet('linkedin', 'LinkedIn', 'linkedin.com',
-        (u) => 'https://linkedin.com/in/$u'),
-    SocialNet('telegram', 'Telegram', 't.me', (u) => 'https://t.me/$u'),
+        (u) => 'https://linkedin.com/in/$u',
+        color: const Color(0xFF0A66C2), glyph: 'in', prefix: ''),
+    SocialNet('telegram', 'Telegram', 't.me', (u) => 'https://t.me/$u',
+        color: const Color(0xFF26A5E4), icon: Icons.telegram),
     SocialNet('threads', 'Threads', 'threads.net',
-        (u) => 'https://www.threads.net/@$u'),
+        (u) => 'https://www.threads.net/@$u',
+        color: const Color(0xFF111111), glyph: '@'),
     SocialNet('github', 'GitHub', 'github.com',
-        (u) => 'https://github.com/$u'),
+        (u) => 'https://github.com/$u',
+        color: const Color(0xFF24292F), icon: Icons.code_rounded, prefix: ''),
   ];
 
+  /// واتساب والموقع (لبطاقة "روابطي").
+  static final whatsapp = SocialNet('whatsapp', 'WhatsApp', 'wa.me',
+      (u) => 'https://wa.me/${u.replaceAll(RegExp(r'[^\d]'), '')}',
+      color: const Color(0xFF25D366), icon: Icons.chat_rounded, prefix: '+');
+  static final website = SocialNet('website', 'Website', '',
+      (u) => u.contains('://') ? u : 'https://$u',
+      color: const Color(0xFF3D4450), icon: Icons.language_rounded, prefix: '');
+  static final email = SocialNet('email', 'Email', '', (u) => 'mailto:$u',
+      color: const Color(0xFFEA8A00), icon: Icons.mail_rounded, prefix: '');
+
+  /// كل الخيارات المتاحة ببطاقة "روابطي".
+  static final forLinks = [...all, whatsapp, website, email];
+
   static SocialNet byId(String id) =>
-      all.firstWhere((s) => s.id == id, orElse: () => all.first);
+      forLinks.firstWhere((s) => s.id == id, orElse: () => all.first);
 
   static SocialNet? byHost(String host) {
     final h = host.toLowerCase().replaceFirst(RegExp(r'^(www\.|m\.)'), '');
@@ -72,6 +131,54 @@ class SocialNet {
     }
     return null;
   }
+
+  /// يحوّل اللي كتبه المستخدم (اسم أو رابط) لرابط كامل.
+  String linkFor(String input) {
+    final v = input.trim();
+    if (v.contains('://') || v.startsWith('mailto:')) return v;
+    if (id == 'website') return url(v);
+    if (id == 'email' || id == 'whatsapp') return url(v);
+    final user = v.replaceFirst(RegExp(r'^@'), '').replaceAll(RegExp(r'\s'), '');
+    if (user.contains('.') && user.contains('/')) return 'https://$user';
+    return url(user);
+  }
+
+  /// كيف بينكتب الحساب على البطاقة.
+  String handleFor(String input) {
+    var v = input.trim();
+    if (v.isEmpty) return '';
+    if (id == 'website') {
+      return v.replaceFirst(RegExp(r'^https?://'), '').replaceFirst(RegExp(r'/$'), '');
+    }
+    if (v.contains('://')) {
+      final u = Uri.tryParse(v);
+      final seg = u?.pathSegments.where((x) => x.isNotEmpty).toList() ?? [];
+      if (seg.isNotEmpty) v = seg.last.replaceFirst('@', '');
+    }
+    v = v.replaceFirst(RegExp(r'^@'), '');
+    return '$prefix$v';
+  }
+}
+
+/// رابط واحد ببطاقة "روابطي".
+class LinkEntry {
+  final String network;
+  final String value;
+  const LinkEntry(this.network, this.value);
+
+  SocialNet get net => SocialNet.byId(network);
+  String get url => net.linkFor(value);
+  String get handle => net.handleFor(value);
+
+  /// الحقول بتنحفظ هيك: `links` = سطر لكل رابط "id|القيمة".
+  static List<LinkEntry> decode(String? s) => [
+        for (final line in (s ?? '').split('\n'))
+          if (line.contains('|') && line.split('|')[1].trim().isNotEmpty)
+            LinkEntry(line.split('|')[0], line.substring(line.indexOf('|') + 1)),
+      ];
+
+  static String encode(List<LinkEntry> l) =>
+      l.map((e) => '${e.network}|${e.value.replaceAll('\n', ' ')}').join('\n');
 }
 
 /// تحويل الحقول التي يكتبها المستخدم إلى نص الرمز.
@@ -128,6 +235,24 @@ class QrContent {
         return msg.isEmpty
             ? 'https://wa.me/$digits'
             : 'https://wa.me/$digits?text=${Uri.encodeComponent(msg)}';
+      case QrType.links:
+        final links = LinkEntry.decode(f['links']);
+        if (links.isEmpty) return null;
+        return [
+          'BEGIN:VCARD',
+          'VERSION:3.0',
+          'FN:${_vc(main)}',
+          'N:${_vc(main)};;;;',
+          if (v('note').isNotEmpty) 'NOTE:${_vc(v('note'))}',
+          for (final l in links)
+            if (l.network == 'email')
+              'EMAIL:${l.value.trim()}'
+            else if (l.network == 'whatsapp')
+              'TEL;TYPE=CELL:+${l.value.replaceAll(RegExp(r'[^\d]'), '')}'
+            else
+              'URL;TYPE=${l.net.name.toUpperCase()}:${l.url}',
+          'END:VCARD',
+        ].join('\n');
       case QrType.social:
         final user = main
             .replaceFirst(RegExp(r'^@'), '')
@@ -148,6 +273,9 @@ class QrContent {
         ].join('\n');
     }
   }
+
+  static String _vc(String s) =>
+      s.replaceAll(r'\', r'\\').replaceAll(';', r'\;').replaceAll(',', r'\,');
 
   static String _ics(String s) =>
       s.replaceAll(r'\', r'\\').replaceAll(';', r'\;').replaceAll(',', r'\,');
@@ -179,6 +307,8 @@ class QrContent {
         QrType.sms => 'SMSTO:+962790000000',
         QrType.whatsapp => 'https://wa.me/962790000000',
         QrType.social => 'https://instagram.com/ramz',
+        QrType.links =>
+          'BEGIN:VCARD\nVERSION:3.0\nFN:Ramz\nURL:https://instagram.com/ramz\nEND:VCARD',
         QrType.event => 'BEGIN:VEVENT\nSUMMARY:Ramz\nEND:VEVENT',
         QrType.product => '6291041500213',
         QrType.secret => SecretMessage.placeholder(''),

@@ -10,7 +10,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:qr/qr.dart';
 
 import '../data/qr_item.dart';
+import '../data/qr_content.dart';
 import '../l10n.dart';
+import 'social_badge.dart';
 
 /// مصفوفة الرمز الجاهزة للرسم.
 class QrMatrix {
@@ -89,7 +91,7 @@ void paintQrCode(
   // مساحة الشعار بالنص (بالوحدات).
   var logoCells = 0;
   if (style.hasLogo) {
-    logoCells = (n * 0.24).round();
+    logoCells = (n * style.logoSize.fraction).round();
     if ((n - logoCells).isOdd) logoCells++;
   }
   final ls = (n - logoCells) ~/ 2;
@@ -181,7 +183,11 @@ void paintQrCode(
     final rr = RRect.fromRectAndRadius(plate, Radius.circular(m * 1.2));
     canvas.drawRRect(rr, Paint()..color = style.bg);
     final icon = style.logoIcon;
-    if (logoImage != null) {
+    final social = style.logoSocial;
+    if (social != null) {
+      paintSocialBadge(canvas, plate.deflate(m * 0.3), SocialNet.byId(social),
+          rounded: true);
+    } else if (logoImage != null) {
       canvas.save();
       final imgRect = plate.deflate(m * 0.35);
       canvas.clipRRect(
