@@ -26,6 +26,10 @@ import 'paywall_screen.dart';
 /// والحفظ والمشاركة من برو.
 class ArtQrScreen extends StatefulWidget {
   const ArtQrScreen({super.key, this.initialData});
+
+  /// للاختبار والمعاينة: صورة جاهزة بدل ما نفتح المعرض.
+  @visibleForTesting
+  static ui.Image? debugPhoto;
   final String? initialData;
 
   @override
@@ -62,6 +66,7 @@ class _ArtQrScreenState extends State<ArtQrScreen> {
   void initState() {
     super.initState();
     Pro.instance.addListener(_onPro);
+    _photo = ArtQrScreen.debugPhoto;
     _text.addListener(_changed);
     BrandKit.instance.load().then((_) {
       if (mounted) setState(() {});

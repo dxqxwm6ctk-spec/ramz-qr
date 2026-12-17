@@ -25,13 +25,17 @@ const kFreeOcrPreview = 70;
 class OcrScreen extends StatefulWidget {
   const OcrScreen({super.key});
 
+  /// للاختبار والمعاينة: صورة ونتيجة جاهزين بدل ما نفتح الكاميرا.
+  @visibleForTesting
+  static (String path, TextReadResult result)? debugInitial;
+
   @override
   State<OcrScreen> createState() => _OcrScreenState();
 }
 
 class _OcrScreenState extends State<OcrScreen> {
   final _text = TextEditingController();
-  String? _path;
+  Uint8List? _bytes;
   bool _busy = false;
   bool _arabic = true;
   bool _read = false;
@@ -42,6 +46,14 @@ class _OcrScreenState extends State<OcrScreen> {
   void initState() {
     super.initState();
     Pro.instance.addListener(_onPro);
+    final d = OcrScreen.debugInitial;
+    if (d != null) {
+
+      _bytes = File(d.$1).readAsBytesSync();
+      _read = true;
+      _arabic = d.$2.arabic;
+      _text.text = d.$2.text;
+    }
   }
 
   void _onPro() => setState(() {});
@@ -66,8 +78,11 @@ class _OcrScreenState extends State<OcrScreen> {
       return;
     }
     if (x == null || !mounted) return;
+    final bytes = await x.readAsBytes();
+    if (!mounted) return;
     setState(() {
-      _path = x!.path;
+      _bytes = bytes;
+
       _busy = true;
       _read = false;
       _text.clear();
@@ -145,7 +160,7 @@ class _OcrScreenState extends State<OcrScreen> {
                     ),
                   ]),
                 ),
-                if (_path != null)
+                if (_bytes != null)
                   Padding(
                     padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
                     child: ClipRRect(
@@ -153,7 +168,7 @@ class _OcrScreenState extends State<OcrScreen> {
                       child: Container(
                         height: 180,
                         color: AppColors.s1,
-                        child: Image.file(File(_path!), fit: BoxFit.contain),
+                        child: Image.memory(_bytes!, fit: BoxFit.contain),
                       ),
                     ),
                   )

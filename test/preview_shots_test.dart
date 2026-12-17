@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +14,18 @@ import 'package:ramz_qr/data/animated_export.dart';
 import 'package:ramz_qr/data/attendance_store.dart';
 import 'package:ramz_qr/data/brand_kit.dart';
 import 'package:ramz_qr/data/inventory_store.dart';
+import 'package:ramz_qr/data/loyalty_card.dart';
+import 'package:ramz_qr/data/loyalty_store.dart';
+import 'package:ramz_qr/data/price_labels.dart';
+import 'package:ramz_qr/native/nfc_writer.dart';
+import 'package:ramz_qr/native/text_reader.dart';
+import 'package:ramz_qr/native/watch_sync.dart';
+import 'package:ramz_qr/screens/art_qr_screen.dart';
+import 'package:ramz_qr/screens/loyalty_screen.dart';
+import 'package:ramz_qr/screens/nfc_write_screen.dart';
+import 'package:ramz_qr/screens/ocr_screen.dart';
+import 'package:ramz_qr/screens/price_labels_screen.dart';
+import 'package:ramz_qr/screens/watch_codes_screen.dart';
 import 'package:ramz_qr/posters/poster_painter.dart';
 import 'package:ramz_qr/screens/attendance_screen.dart';
 import 'package:ramz_qr/screens/brand_kit_screen.dart';
@@ -421,6 +434,166 @@ void main() {
           final gif = await buildStoryGif(base);
           File('${dir.path}/story.gif').writeAsBytesSync(gif);
           File('${dir.path}/gif_ms.txt').writeAsStringSync('${sw.elapsedMilliseconds}');
+        });
+      }, skip: !on);
+
+      // ===== الجولة الرابعة =====
+      Future<ui.Image> photo(WidgetTester tester, String path) async =>
+          (await tester.runAsync(() async {
+            final codec = await ui.instantiateImageCodec(
+                File(path).readAsBytesSync(), targetWidth: 1000);
+            return (await codec.getNextFrame()).image;
+          }))!;
+
+      for (final pro in [false, true]) {
+        testWidgets('art qr ${pro ? 'pro' : 'free'}', (tester) async {
+          await phone(tester, h: 4200);
+          Pro.instance.debugOverride = pro;
+          ArtQrScreen.debugPhoto = await photo(tester, '/home/claude/r4assets/art_photo.jpg');
+          addTearDown(() => ArtQrScreen.debugPhoto = null);
+          await tester.pumpWidget(_wrap(
+              const ArtQrScreen(initialData: 'https://instagram.com/ramz.cafe'), lang));
+          await settle(tester);
+          await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 2)));
+          await settle(tester);
+          await shot(tester, '$lang-r4-art-${pro ? 'pro' : 'free'}');
+          Pro.instance.debugOverride = false;
+        }, skip: !on);
+      }
+
+      testWidgets('nfc', (tester) async {
+        await phone(tester, h: 3400);
+        NfcWriter.debugStatus = 'ready';
+        addTearDown(() => NfcWriter.debugStatus = null);
+        await tester.pumpWidget(_wrap(
+            const NfcWriteScreen(initialData: 'https://instagram.com/ramz.cafe'), lang));
+        await settle(tester);
+        await shot(tester, '$lang-r4-nfc');
+      }, skip: !on);
+
+      for (final android in [false, true]) {
+        testWidgets('ocr ${android ? 'android' : 'ios'}', (tester) async {
+          await phone(tester, h: 4000);
+          debugDefaultTargetPlatformOverride =
+              android ? TargetPlatform.android : TargetPlatform.iOS;
+          final text = android
+              ? 'Al Hara Bakery\nOpen daily 7 AM to 11 PM\nFree delivery over 10 JOD\n+962 79 000 0000'
+              : 'مخبز الحارة\nمفتوحين كل يوم من ٧ الصبح لـ ١١ بالليل\nالتوصيل مجاني فوق ١٠ دنانير\nAl Hara Bakery\nOpen daily 7 AM to 11 PM\nFree delivery over 10 JOD\n+962 79 000 0000';
+          OcrScreen.debugInitial =
+              ('/home/claude/r4assets/ocr_sign.jpg', TextReadResult(text, arabic: !android));
+          addTearDown(() => OcrScreen.debugInitial = null);
+          await tester.pumpWidget(_wrap(const OcrScreen(), lang));
+          await settle(tester);
+          await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
+          await settle(tester);
+          await shot(tester, '$lang-r4-ocr-${android ? 'android' : 'ios'}');
+          debugDefaultTargetPlatformOverride = null;
+        }, skip: !on);
+      }
+
+      testWidgets('watch', (tester) async {
+        await phone(tester, h: 3400);
+        WatchSync.debugState =
+            const WatchState(supported: true, paired: true, installed: true);
+        addTearDown(() => WatchSync.debugState = null);
+        Pro.instance.debugOverride = true;
+        addTearDown(() => Pro.instance.debugOverride = false);
+        final extra = [
+          (QrType.wifi, lang == 'en' ? 'Home Wi-Fi' : 'واي فاي البيت', 'WIFI:T:WPA;S:Home;P:12345678;;'),
+          (QrType.url, lang == 'en' ? 'Gym membership' : 'اشتراك النادي', 'https://example.com/m/4471'),
+          (QrType.text, lang == 'en' ? 'Parking spot' : 'موقف السيارة', 'B2-17'),
+        ];
+        for (var i = 0; i < extra.length; i++) {
+          await HistoryStore.instance.add(QrItem(
+              id: 'w$i',
+              kind: QrKind.create,
+              type: extra[i].$1,
+              title: extra[i].$2,
+              data: extra[i].$3,
+              display: extra[i].$2,
+              createdAt: DateTime(2026, 12, 17, 17, i)));
+        }
+        await WatchSync.saveSelection(['p-links', 'w0']);
+        await tester.pumpWidget(_wrap(const WatchCodesScreen(), lang));
+        await settle(tester);
+        await shot(tester, '$lang-r4-watch');
+      }, skip: !on);
+
+      Future<LoyaltyStore> loyalty() async {
+        final st = LoyaltyStore.instance..resetForTest();
+        await st.saveProgram(
+            shopName: lang == 'en' ? 'Ramz Cafe' : 'مقهى رَمز',
+            goal: 8,
+            reward: lang == 'en' ? 'A free coffee' : 'قهوة ببلاش');
+        final names = lang == 'en'
+            ? ['Sara Haddad', 'Laith Nasser', 'Rana Khalil', 'Omar Saleh', 'Dana Yousef']
+            : ['سارة حداد', 'ليث ناصر', 'رنا خليل', 'عمر صالح', 'دانا يوسف'];
+        final stamps = [5, 8, 2, 7, 3];
+        for (var i = 0; i < names.length; i++) {
+          final c = (await st.addCustomer(names[i], pro: true))!;
+          for (var k = 0; k < stamps[i]; k++) {
+            await st.stamp(c, force: true);
+          }
+        }
+        return st;
+      }
+
+      testWidgets('loyalty', (tester) async {
+        await phone(tester, h: 3600);
+        await loyalty();
+        await tester.pumpWidget(_wrap(const LoyaltyScreen(), lang));
+        await settle(tester);
+        await shot(tester, '$lang-r4-loyalty');
+      }, skip: !on);
+
+      testWidgets('loyalty card', (tester) async {
+        await phone(tester);
+        final st = await loyalty();
+        await tester.pumpWidget(_wrap(
+            Scaffold(
+                backgroundColor: AppColors.bg,
+                body: SafeArea(
+                    child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Center(
+                            child: LoyaltyCardView(
+                                program: st.program!, customer: st.customers.first))))),
+            lang));
+        await settle(tester);
+        await shot(tester, '$lang-r4-loyalty-card');
+        await tester.pumpWidget(_wrap(const LoyaltyScreen(), lang));
+        await settle(tester);
+        final ctx = tester.element(find.byType(LoyaltyScreen));
+        openLoyaltyCustomer(ctx, st.customers[1]);
+        await settle(tester);
+        await shot(tester, '$lang-r4-loyalty-customer');
+      }, skip: !on);
+
+      testWidgets('price labels', (tester) async {
+        await phone(tester, h: 4200);
+        final st = PriceLabelStore.instance..resetForTest();
+        await st.ensureLoaded();
+        final items = lang == 'en'
+            ? [('Milk 1L', '1.25'), ('Arabic bread', '0.50'), ('Coffee beans 250g', '4.75'), ('Orange juice', '1.10')]
+            : [('حليب ١ لتر', '1.25'), ('خبز عربي', '0.50'), ('بن محمّص ٢٥٠ غ', '4.75'), ('عصير برتقال', '1.10')];
+        final codes = ['4006381333931', '5901234123457', st.nextInternalCode(), 'SKU-1042'];
+        for (var i = 0; i < items.length; i++) {
+          await st.upsert(PriceProduct(
+              name: items[i].$1,
+              price: items[i].$2,
+              code: codes[i],
+              type: i == 3 ? LabelCode.code128 : LabelCode.ean13,
+              copies: [6, 6, 3, 6][i]));
+        }
+        await tester.pumpWidget(_wrap(const PriceLabelsScreen(), lang));
+        await settle(tester);
+        await shot(tester, '$lang-r4-labels');
+        if (lang != 'ar') return;
+        // ورقة الـ PDF الحقيقية.
+        await tester.runAsync(() async {
+          final pdf = await buildPriceLabelsPdf(st.products,
+              sheet: LabelSheet.l24, currency: 'JOD');
+          File('/tmp/v14-shots/labels.pdf').writeAsBytesSync(pdf);
         });
       }, skip: !on);
 

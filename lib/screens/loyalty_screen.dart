@@ -705,7 +705,7 @@ class _CustomerSheetState extends State<_CustomerSheet> {
                 SizedBox(height: 12),
                 Text(
                     tr(
-                        'أخذ ${arDigits('${c.rewards}')} هدية · ${arDigits('${c.total}')} ختم من أول يوم',
+                        'هدايا أخذها: ${arDigits('${c.rewards}')}، وكل أختامه: ${arDigits('${c.total}')}',
                         '${c.rewards} rewards · ${c.total} stamps in total'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.mut, fontSize: 12.5)),
