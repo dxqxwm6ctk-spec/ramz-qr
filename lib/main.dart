@@ -70,6 +70,9 @@ class _RamzAppState extends State<RamzApp> with WidgetsBindingObserver {
   @override
   void didChangePlatformBrightness() => _onSettings();
 
+  @override
+  void didChangeLocales(List<Locale>? locales) => _onSettings();
+
   /// الألوان والنصوص بتنقرا وقت البناء، فلما يتغير الوضع أو اللغة
   /// بنعيد بناء كل الشاشات المفتوحة بدون ما نخسر حالتها.
   void _onSettings() {

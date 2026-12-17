@@ -6,6 +6,7 @@ import '../data/link_check.dart';
 import '../data/qr_item.dart';
 import '../data/settings.dart';
 import '../l10n.dart';
+import '../native/launch_actions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_sheet.dart';
@@ -251,7 +252,10 @@ class ToolsScreen extends StatelessWidget {
               color: Color(0xFF5B8DEF),
               title: isEn ? 'العربية' : 'English',
               subtitle: tr('غيّر لغة التطبيق', 'Change app language'),
-              onTap: () => s.setLanguage(isEn ? 'ar' : 'en'),
+              onTap: () async {
+                await s.setLanguage(isEn ? 'ar' : 'en');
+                await LaunchActions.refreshTitles();
+              },
             ),
           ]),
           _section(tr('عن رَمز', 'About Ramz'), [

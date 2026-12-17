@@ -77,12 +77,13 @@ class _SettingsBody extends StatelessWidget {
               SectionLabel(tr('اللغة', 'Language')),
               SizedBox(height: 8),
               Segmented<String>(
-                value: s.language,
+                value: s.languagePref,
                 onChanged: (l) async {
                   await s.setLanguage(l);
                   await LaunchActions.refreshTitles();
                 },
                 options: [
+                  ('system', tr('حسب الجهاز', 'System'), Icons.phone_iphone_rounded),
                   ('ar', 'العربية', Icons.translate_rounded),
                   ('en', 'English', Icons.language_rounded),
                 ],

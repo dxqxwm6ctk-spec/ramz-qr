@@ -775,7 +775,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   children: [
-                    for (final p in kCaptionPresets)
+                    for (final p in captionPresets)
                       Padding(
                         padding: EdgeInsetsDirectional.only(end: 6),
                         child: _Chip(
@@ -921,24 +921,36 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                     ? ProFeature.templates
                     : ProFeature.watermark),
             semanticLabel: tr('رَمز برو', 'Ramz Pro'),
-            child: Padding(
-              padding: EdgeInsets.only(bottom: 10),
+            child: Container(
+              margin: EdgeInsets.only(bottom: 10),
+              padding: EdgeInsets.symmetric(
+                  horizontal: _locked(_t) ? 12 : 0, vertical: _locked(_t) ? 9 : 0),
+              decoration: _locked(_t)
+                  ? BoxDecoration(
+                      color: AppColors.lime.withValues(alpha: .10),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                          color: AppColors.lime.withValues(alpha: .55)),
+                    )
+                  : null,
               child: Row(children: [
                 ProBadge(small: true),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     _locked(_t)
-                        ? tr('هذا القالب من برو، جرّبه وافتحه لما يعجبك',
-                            'This template is Pro: try it, unlock it when you like it')
+                        ? tr('عم تجرّبه على رمزك. افتحه لما يعجبك',
+                            "You're trying it on your code. Unlock it when you love it")
                         : tr('مع برو بتحفظ بدون علامة رَمز',
                             'With Pro you save without the Ramz mark'),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, color: AppColors.mut),
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        color: _locked(_t) ? AppColors.tx : AppColors.mut),
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded,
+                Icon(isEn ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
                     size: 18, color: AppColors.mut),
               ]),
             ),
@@ -948,8 +960,10 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
           Expanded(
             flex: 3,
             child: _ActionButton(
-              label: tr('حفظ بالصور', 'Save to Photos'),
-              icon: Icons.download_rounded,
+              label: _locked(_t)
+                  ? tr('افتحه واحفظه', 'Unlock to save')
+                  : tr('حفظ بالصور', 'Save to Photos'),
+              icon: _locked(_t) ? Icons.lock_open_rounded : Icons.download_rounded,
               primary: true,
               onTap: _busy ? null : _save,
             ),

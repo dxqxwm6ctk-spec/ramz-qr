@@ -11,8 +11,20 @@ class AppSettings extends ChangeNotifier {
   /// dark / light / system
   ThemeMode themeMode = ThemeMode.dark;
 
-  /// ar / en
-  String language = 'ar';
+  /// اختيار المستخدم: system (حسب لغة الجهاز) / ar / en
+  String languagePref = 'system';
+
+  /// اللغة الفعلية بعد حساب "حسب الجهاز": أي جهاز لغته مش عربي بياخذ إنجليزي.
+  String get language {
+    if (languagePref == 'ar' || languagePref == 'en') return languagePref;
+    return deviceLanguage;
+  }
+
+  static String get deviceLanguage {
+    final locales = WidgetsBinding.instance.platformDispatcher.locales;
+    final code = locales.isEmpty ? 'ar' : locales.first.languageCode;
+    return code == 'ar' ? 'ar' : 'en';
+  }
 
   bool vibrate = true;
   bool sound = true;
@@ -33,7 +45,7 @@ class AppSettings extends ChangeNotifier {
     final p = _prefs ??= await SharedPreferences.getInstance();
     themeMode = ThemeMode.values.asNameMap()[p.getString('ramz_theme')] ??
         ThemeMode.dark;
-    language = p.getString('ramz_lang') ?? 'ar';
+    languagePref = p.getString('ramz_lang') ?? 'system';
     // نفس المفتاح القديم حتى يضل اختيار المستخدم من نسخة ١٫٠.
     vibrate = p.getBool('ramz_vibrate') ?? true;
     sound = p.getBool('ramz_sound') ?? true;
@@ -46,7 +58,7 @@ class AppSettings extends ChangeNotifier {
   @visibleForTesting
   void resetForTest() {
     themeMode = ThemeMode.dark;
-    language = 'ar';
+    languagePref = 'ar';
     vibrate = true;
     sound = true;
     allBarcodes = true;
@@ -70,8 +82,9 @@ class AppSettings extends ChangeNotifier {
     await _prefs?.setString('ramz_theme', m.name);
   }
 
+  /// system / ar / en
   Future<void> setLanguage(String l) async {
-    language = l;
+    languagePref = l;
     notifyListeners();
     await _prefs?.setString('ramz_lang', l);
   }
@@ -116,7 +129,7 @@ class AppSettings extends ChangeNotifier {
   /// بيضل حسب الجهاز، لأن جهاز ثاني ممكن ما يكون عليه بصمة.
   Map<String, dynamic> toBackup() => {
         'theme': themeMode.name,
-        'lang': language,
+        'lang': languagePref,
         'vibrate': vibrate,
         'sound': sound,
         'allBarcodes': allBarcodes,
@@ -129,7 +142,9 @@ class AppSettings extends ChangeNotifier {
     final theme = ThemeMode.values.asNameMap()[m['theme']];
     if (theme != null) await setThemeMode(theme);
     final lang = m['lang'];
-    if (lang == 'ar' || lang == 'en') await setLanguage(lang as String);
+    if (lang == 'ar' || lang == 'en' || lang == 'system') {
+      await setLanguage(lang as String);
+    }
     Future<void> b(String key, Future<void> Function(bool) set) async {
       final v = m[key];
       if (v is bool) await set(v);

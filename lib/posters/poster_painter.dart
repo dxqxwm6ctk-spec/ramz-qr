@@ -127,7 +127,7 @@ void paintWatermark(Canvas canvas, Size size) {
   final fs = math.max(9.0, w * 0.026);
   final tp = TextPainter(
     text: TextSpan(
-      text: 'صُمّم برَمز',
+      text: tr('صُمّم برَمز', 'Made with Ramz'),
       style: TextStyle(
         fontFamily: kHandFont,
         fontSize: fs,
@@ -571,7 +571,7 @@ class _Ctx {
     if (dots) style = style.copyWith(shape: QrShape.dot, eyeShape: EyeShape.circle);
     final m = QrMatrix.forStyle(item.data, style);
     if (m == null) {
-      text('النص طويل جدًا', plate.deflate(plate.width * 0.1),
+      text(tr('النص طويل جدًا', 'Text is too long'), plate.deflate(plate.width * 0.1),
           maxSize: plate.width * 0.08, color: const Color(0xFF111418));
       return;
     }

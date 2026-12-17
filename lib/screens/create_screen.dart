@@ -674,6 +674,7 @@ class _CreateScreenState extends State<CreateScreen> {
                     _errorText(),
                     SizedBox(height: 26),
                     _designSection(),
+                    _proTryBanner(),
                     if (!_standalone) ...[
                       SizedBox(height: 24),
                       PrimaryButton(
@@ -800,6 +801,53 @@ class _CreateScreenState extends State<CreateScreen> {
                 ),
               ),
             ),
+    );
+  }
+
+  /// عم بيجرّب ميزات برو على رمزه: بنحكيله بلطف إنها معاينة.
+  Widget _proTryBanner() {
+    if (Pro.instance.isPro || !_style.usesPro) return SizedBox.shrink();
+    final parts = _style.proParts;
+    return Padding(
+      padding: EdgeInsets.only(top: 18),
+      child: Tap(
+        onTap: () => showPaywall(context, feature: ProFeature.styling),
+        semanticLabel: tr('رَمز برو', 'Ramz Pro'),
+        child: Container(
+          padding: EdgeInsets.fromLTRB(14, 12, 12, 12),
+          decoration: BoxDecoration(
+            color: AppColors.lime.withValues(alpha: .10),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.lime.withValues(alpha: .55)),
+          ),
+          child: Row(children: [
+            ProBadge(small: true),
+            SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr('عم تجرّب تصميم برو على رمزك',
+                        "You're trying a Pro design on your code"),
+                    style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.tx),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    '${parts.join(tr('، ', ', '))}. ${tr('اشترك وخلّيه زي ما هو.', 'Subscribe to keep it.')}',
+                    style: TextStyle(fontSize: 12.5, color: AppColors.tx2, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+            Icon(isEn ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
+                color: AppColors.mut),
+          ]),
+        ),
+      ),
     );
   }
 

@@ -7,6 +7,9 @@ import 'doodles.dart';
 /// النص اللي طلبه المستخدم بالحرف: أول اقتراح ونص قوالب الفضول.
 const kFeaturedCaption = 'بعرف فضولك ما بيسمح لك ما تمسحه';
 
+/// النص الإنجليزي المقابل لنص المستخدم.
+const kFeaturedCaptionEn = "Your curiosity won't let you walk past this";
+
 /// اقتراحات النص (المستخدم يقدر يختار أو يكتب نصه).
 const kCaptionPresets = <String>[
   kFeaturedCaption,
@@ -55,12 +58,50 @@ const kCaptionPresets = <String>[
   'لا تطوّل فيه… بس امسحه',
   'تابعنا',
   'شكرًا لك',
-  'Scan it for a surprise',
-  'Scan me',
-  "Don't scan this",
+];
+
+/// اقتراحات إنجليزية مكتوبة بروح النص العربي، مش ترجمة حرفية.
+const kCaptionPresetsEn = <String>[
+  kFeaturedCaptionEn,
+  'Scan it. You know you want to.',
+  'Something is waiting for you here',
+  "Don't scan this. Seriously.",
+  'Scan me and see',
+  'Scan me now',
+  'What are you waiting for? Scan!',
   'Scan to pay',
+  'Scan for the menu',
+  'Scan for Wi-Fi',
+  'Wallet empty? Scan and pay',
+  "It's fine, you don't have to scan it…",
+  'Boo! Scan me if you dare',
+  'Scan me, human',
+  'Quick, scan it',
+  "What's hidden here?",
+  'Surprise! Scan it',
+  'I have a secret… keep it between us',
+  'One small step… scan it',
+  'Scan it before it flies away',
+  "Don't wake it… just scan it",
+  'Scan it with love',
+  'Scan it before it melts',
+  'Your coffee is ready… scan it',
+  'You\'ve got mail… open it',
+  'Found the treasure? Scan it',
+  'Scan and go!',
+  "Today's lesson: scan the code",
+  'Scratch… and see what you won',
+  'Camera ready… are you?',
+  'Read the last line? Great eyesight',
+  'Find the way… or just scan',
+  'A masterpiece. Scan to understand it',
+  'Curiosity loading 99%… the rest is up to you',
+  'Follow us',
   'Thank you!',
 ];
+
+/// الاقتراحات حسب لغة التطبيق.
+List<String> get captionPresets => isEn ? kCaptionPresetsEn : kCaptionPresets;
 
 enum PosterCategory { business, characters, ideas, curiosity, sticker, wallpaper, print }
 
@@ -1010,7 +1051,7 @@ const List<PosterTemplate> kPosterTemplates = [
     character: Doodle.blob,
     palettes: PosterPalettes.toon,
     captionAr: kFeaturedCaption,
-    captionEn: kFeaturedCaption,
+    captionEn: kFeaturedCaptionEn,
   ),
   PosterTemplate(
     id: 'char_blob',
@@ -1513,7 +1554,7 @@ const List<PosterTemplate> kPosterTemplates = [
       PosterPalettes.grape,
     ],
     captionAr: kFeaturedCaption,
-    captionEn: kFeaturedCaption,
+    captionEn: kFeaturedCaptionEn,
   ),
   PosterTemplate(
     id: 'teaser_cover',
@@ -1534,7 +1575,7 @@ const List<PosterTemplate> kPosterTemplates = [
       PosterPalettes.night,
     ],
     captionAr: kFeaturedCaption,
-    captionEn: kFeaturedCaption,
+    captionEn: kFeaturedCaptionEn,
   ),
   PosterTemplate(
     id: 'teaser_peek_side',
@@ -1555,7 +1596,7 @@ const List<PosterTemplate> kPosterTemplates = [
       PosterPalettes.lemon,
     ],
     captionAr: kFeaturedCaption,
-    captionEn: kFeaturedCaption,
+    captionEn: kFeaturedCaptionEn,
   ),
   PosterTemplate(
     id: 'teaser_point',
@@ -1576,7 +1617,7 @@ const List<PosterTemplate> kPosterTemplates = [
       PosterPalettes.forest,
     ],
     captionAr: kFeaturedCaption,
-    captionEn: kFeaturedCaption,
+    captionEn: kFeaturedCaptionEn,
   ),
   PosterTemplate(
     id: 'teaser_shrug',
@@ -1597,7 +1638,7 @@ const List<PosterTemplate> kPosterTemplates = [
       PosterPalettes.night,
     ],
     captionAr: kFeaturedCaption,
-    captionEn: kFeaturedCaption,
+    captionEn: kFeaturedCaptionEn,
     mirror: true,
   ),
   PosterTemplate(
@@ -1619,7 +1660,7 @@ const List<PosterTemplate> kPosterTemplates = [
       PosterPalettes.sky,
     ],
     captionAr: kFeaturedCaption,
-    captionEn: kFeaturedCaption,
+    captionEn: kFeaturedCaptionEn,
   ),
   PosterTemplate(
     id: 'teaser_bunny',
@@ -1641,7 +1682,7 @@ const List<PosterTemplate> kPosterTemplates = [
       PosterPalettes.navy,
     ],
     captionAr: kFeaturedCaption,
-    captionEn: kFeaturedCaption,
+    captionEn: kFeaturedCaptionEn,
     mirror: true,
   ),
   PosterTemplate(
@@ -1664,7 +1705,7 @@ const List<PosterTemplate> kPosterTemplates = [
       PosterPalettes.mint,
     ],
     captionAr: kFeaturedCaption,
-    captionEn: kFeaturedCaption,
+    captionEn: kFeaturedCaptionEn,
   ),
   PosterTemplate(
     id: 'teaser_cloud',
@@ -1686,7 +1727,7 @@ const List<PosterTemplate> kPosterTemplates = [
       PosterPalettes.lime,
     ],
     captionAr: kFeaturedCaption,
-    captionEn: kFeaturedCaption,
+    captionEn: kFeaturedCaptionEn,
   ),
 
   // ---------- ملصقات ----------
