@@ -1,0 +1,7 @@
+/* App name and permission prompts in English */
+"CFBundleDisplayName" = "Ramz";
+"NSCameraUsageDescription" = "Ramz uses the camera to scan QR codes and barcodes.";
+"NSFaceIDUsageDescription" = "Ramz uses Face ID to unlock your locked history.";
+"NSPhotoLibraryAddUsageDescription" = "Ramz saves your QR code images to Photos.";
+"NSPhotoLibraryUsageDescription" = "Ramz uses Photos to save your codes, read a code from a picture, and add a picture as your code's logo.";
+"NFCReaderUsageDescription" = "Ramz uses NFC to write your link to an NFC sticker.";

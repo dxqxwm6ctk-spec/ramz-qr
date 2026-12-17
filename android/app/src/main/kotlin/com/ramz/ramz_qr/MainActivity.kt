@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.WindowManager
 import android.webkit.MimeTypeMap
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -32,6 +33,15 @@ class MainActivity : FlutterFragmentActivity() {
 
     /** قناة "ramz/wifi". لازم تنعمل هون (قبل onStart) لأنها بتسجّل ActivityResult. */
     private val wifiJoiner = WifiJoiner(this)
+
+    /** قناة "ramz/video": فيديو الستوري المتحرك. */
+    private val storyVideo = StoryVideoEncoder()
+
+    /** قناة "ramz/nfc": الكتابة على ستيكرات NFC. */
+    private val nfcWriter by lazy { NfcWriter(this) }
+
+    /** قناة "ramz/ocr": نسخ النص من الصور. */
+    private val textReader by lazy { TextReader(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         routeRamzLink(intent)
@@ -68,6 +78,29 @@ class MainActivity : FlutterFragmentActivity() {
         }
         sharedImageChannel = imageChannel
 
+        // معاينات برو: منع لقطات الشاشة بس وإحنا على شاشتها (lib/native/capture_guard.dart).
+        MethodChannel(messenger, CAPTURE_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "setSecure" -> {
+                    val on = call.arguments == true
+                    runOnUiThread {
+                        if (on) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        }
+                    }
+                    result.success(true)
+                }
+                "isCaptured" -> result.success(false)
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(messenger, VIDEO_CHANNEL).setMethodCallHandler(storyVideo::handle)
+        MethodChannel(messenger, NFC_CHANNEL).setMethodCallHandler(nfcWriter::handle)
+        MethodChannel(messenger, OCR_CHANNEL).setMethodCallHandler(textReader::handle)
+
         MethodChannel(messenger, WIFI_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "join" -> wifiJoiner.join(
@@ -87,6 +120,12 @@ class MainActivity : FlutterFragmentActivity() {
         sharedImageChannel?.setMethodCallHandler(null)
         sharedImageChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onPause() {
+        // reader mode بيوقف لحاله لما نطلع من التطبيق، فبنلغي الكتابة المستنية.
+        nfcWriter.dispose()
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -163,7 +202,11 @@ class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val TAG = "Ramz"
         private const val SHARED_IMAGE_CHANNEL = "ramz/shared_image"
+        private const val VIDEO_CHANNEL = "ramz/video"
+        private const val NFC_CHANNEL = "ramz/nfc"
+        private const val OCR_CHANNEL = "ramz/ocr"
         private const val WIFI_CHANNEL = "ramz/wifi"
+        private const val CAPTURE_CHANNEL = "ramz/capture"
 
         /** أكبر صورة بنقبلها (أكبر من هيك أكيد مش لقطة شاشة لرمز). */
         private const val MAX_IMAGE_BYTES = 40L * 1024 * 1024

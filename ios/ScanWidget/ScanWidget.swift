@@ -159,7 +159,6 @@ struct ScanWidgetEntryView: View {
 
 // MARK: - الويدجت
 
-@main
 struct ScanWidget: Widget {
   let kind: String = "ScanWidget"
 
@@ -177,5 +176,142 @@ struct ScanWidget: Widget {
     .configurationDisplayName(ScanStrings.galleryName)
     .description(ScanStrings.galleryDescription)
     .supportedFamilies(families)
+  }
+}
+
+// MARK: - ويدجت "رمزي": رمز بيختاره المستخدم من التطبيق
+
+private enum CodeStrings {
+  static var isEnglish: Bool { ScanStrings.isEnglish }
+  static var name: String { isEnglish ? "My code" : "رمزي" }
+  static var description: String {
+    isEnglish
+      ? "A code you pick in Ramz: your menu, Wi-Fi or links."
+      : "رمز بتختاره من رَمز: المنيو، الواي فاي أو روابطك."
+  }
+  static var empty: String {
+    isEnglish ? "Open Ramz and pick a code" : "افتح رَمز واختار رمز"
+  }
+}
+
+struct CodeEntry: TimelineEntry {
+  let date: Date
+  let image: UIImage?
+  let title: String
+  let id: String
+}
+
+/// بيقرأ الرمز من الـ Keychain المشترك (التطبيق بيكتبه بـ RamzSharedKeychain).
+private func loadCodeEntry() -> CodeEntry {
+  let query: [String: Any] = [
+    kSecClass as String: kSecClassGenericPassword,
+    kSecAttrService as String: "com.alhasan.ramz.widget",
+    kSecAttrAccount as String: "code_widget",
+    kSecReturnData as String: true,
+    kSecMatchLimit as String: kSecMatchLimitOne,
+  ]
+  var out: AnyObject?
+  guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess,
+    let blob = out as? Data,
+    let dict = try? PropertyListSerialization.propertyList(from: blob, options: [], format: nil)
+      as? [String: Any],
+    let png = dict["png"] as? Data,
+    let image = UIImage(data: png)
+  else {
+    return CodeEntry(date: Date(), image: nil, title: "", id: "")
+  }
+  return CodeEntry(
+    date: Date(), image: image,
+    title: dict["title"] as? String ?? "",
+    id: dict["id"] as? String ?? "")
+}
+
+struct CodeProvider: TimelineProvider {
+  func placeholder(in context: Context) -> CodeEntry {
+    CodeEntry(date: Date(), image: nil, title: "", id: "")
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping (CodeEntry) -> Void) {
+    completion(loadCodeEntry())
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<CodeEntry>) -> Void) {
+    // التطبيق بيطلب تحديث لما المستخدم يغيّر الرمز.
+    completion(Timeline(entries: [loadCodeEntry()], policy: .never))
+  }
+}
+
+struct CodeWidgetView: View {
+  var entry: CodeEntry
+
+  private var url: URL {
+    var c = URLComponents()
+    c.scheme = "ramz"
+    c.host = "code"
+    c.queryItems = [URLQueryItem(name: "homeWidget", value: nil)]
+    if !entry.id.isEmpty { c.queryItems?.append(URLQueryItem(name: "id", value: entry.id)) }
+    return c.url ?? scanURL
+  }
+
+  var body: some View {
+    Group {
+      if let image = entry.image {
+        VStack(spacing: 4) {
+          Image(uiImage: image)
+            .resizable()
+            .interpolation(.none)
+            .scaledToFit()
+            .accessibilityHidden(true)
+          if !entry.title.isEmpty {
+            Text(entry.title)
+              .font(.system(size: 13, weight: .bold, design: .rounded))
+              .foregroundColor(Color(red: 0.08, green: 0.09, blue: 0.10))
+              .lineLimit(1)
+              .minimumScaleFactor(0.7)
+          }
+        }
+        .padding(2)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(entry.title.isEmpty ? CodeStrings.name : entry.title)
+      } else {
+        VStack(spacing: 8) {
+          Image(systemName: "qrcode")
+            .font(.system(size: 34, weight: .semibold))
+            .foregroundColor(ramzBackground)
+          Text(CodeStrings.empty)
+            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            .multilineTextAlignment(.center)
+            .foregroundColor(Color(red: 0.36, green: 0.40, blue: 0.44))
+        }
+        .padding(6)
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .widgetURL(url)
+    .scanWidgetBackground(Color.white)
+  }
+}
+
+struct CodeWidget: Widget {
+  let kind: String = "CodeWidget"
+
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: CodeProvider()) { entry in
+      CodeWidgetView(entry: entry)
+    }
+    .configurationDisplayName(CodeStrings.name)
+    .description(CodeStrings.description)
+    .supportedFamilies([.systemSmall, .systemLarge])
+  }
+}
+
+// MARK: - الحزمة
+
+@main
+struct RamzWidgets: WidgetBundle {
+  @WidgetBundleBuilder
+  var body: some Widget {
+    ScanWidget()
+    CodeWidget()
   }
 }

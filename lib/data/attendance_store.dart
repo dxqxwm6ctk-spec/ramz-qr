@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n.dart';
+import '../theme.dart';
 import 'sheet_import.dart';
+import 'xlsx_writer.dart';
 
 /// بادئة تذاكر الحضور داخل الرمز.
 const kTicketPrefix = 'RAMZ-TICKET';
@@ -281,12 +283,28 @@ String _uniqueId(Set<String> used) {
   return id;
 }
 
-/// ملف CSV للحضور (الاسم، الهاتف، التذكرة، حضر؟، الوقت).
-String attendanceCsv(AttendanceEvent e) {
+/// تذاكر مرقّمة بدون أسماء (للحفلات والدخول العام): «تذكرة ١»، «تذكرة ٢»…
+List<Guest> numberedGuests(int count,
+    {String label = '', int start = 1, Set<String> usedIds = const {}}) {
+  final used = {...usedIds};
+  final width = '${start + count - 1}'.length.clamp(3, 6);
+  final l = label.trim().isEmpty ? tr('تذكرة', 'Ticket') : label.trim();
+  return [
+    for (var i = 0; i < count; i++)
+      Guest(
+        ticketId: _uniqueId(used),
+        name: '$l ${arDigits('${start + i}'.padLeft(width, '0'))}',
+      ),
+  ];
+}
+
+/// صفوف ملف الحضور (الاسم، الهاتف، التذكرة، حضر؟، الوقت، الطريقة).
+List<List<Object?>> attendanceRows(AttendanceEvent e) {
   String two(int n) => n.toString().padLeft(2, '0');
   String stamp(DateTime d) =>
       '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
-  return buildCsv([
+  final came = e.guests.where((g) => g.attended).length;
+  return [
     [
       tr('الاسم', 'Name'),
       tr('الهاتف', 'Phone'),
@@ -308,8 +326,21 @@ String attendanceCsv(AttendanceEvent e) {
                 ? tr('يدوي', 'Manual')
                 : tr('مسح', 'Scan'),
       ],
-  ]);
+    [],
+    [tr('حضر', 'Attended'), came, tr('من', 'of'), e.guests.length],
+  ];
 }
+
+/// ملف CSV للحضور.
+String attendanceCsv(AttendanceEvent e) => buildCsv([
+      for (final r in attendanceRows(e)) [for (final c in r) c == null ? '' : '$c']
+    ]);
+
+/// ملف إكسل للحضور.
+Uint8List attendanceXlsx(AttendanceEvent e) => buildXlsx(attendanceRows(e),
+    sheetName: e.name.isEmpty ? tr('الحضور', 'Attendance') : e.name,
+    rtl: !isEn,
+    widths: const [24, 16, 12, 8, 18, 10]);
 
 // ───────────────────────── التخزين ─────────────────────────
 

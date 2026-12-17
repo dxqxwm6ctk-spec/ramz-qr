@@ -41,6 +41,25 @@ extension FrameStyleInfo on FrameStyle {
       };
 }
 
+/// حجم الشعار بنص الرمز. كل الأحجام آمنة مع تصحيح الأخطاء العالي (H)
+/// اللي بيتحمّل تغطية حوالي ٣٠٪ من الرمز.
+enum LogoSize { small, medium, large }
+
+extension LogoSizeInfo on LogoSize {
+  /// نسبة عرض الشعار من عرض الرمز.
+  double get fraction => switch (this) {
+        LogoSize.small => 0.18,
+        LogoSize.medium => 0.24,
+        LogoSize.large => 0.29,
+      };
+
+  String get label => switch (this) {
+        LogoSize.small => tr('صغير', 'Small'),
+        LogoSize.medium => tr('وسط', 'Medium'),
+        LogoSize.large => tr('كبير', 'Large'),
+      };
+}
+
 /// أيقونات جاهزة توضع وسط الرمز (أيقونات عامة، بدون شعارات شركات).
 const logoIcons = <IconData>[
   Icons.link_rounded,
@@ -77,6 +96,7 @@ class QrStyle {
 
   /// '' بدون شعار، `icon:<codepoint>` أيقونة، `file:<name>` صورة من الجهاز.
   final String logo;
+  final LogoSize logoSize;
   final String caption;
   final FrameStyle frame;
 
@@ -91,6 +111,7 @@ class QrStyle {
     this.shape = QrShape.round,
     this.eyeShape = EyeShape.rounded,
     this.logo = '',
+    this.logoSize = LogoSize.medium,
     this.caption = '',
     this.frame = FrameStyle.none,
     this.frameColor,
@@ -114,6 +135,10 @@ class QrStyle {
   }
 
   String? get logoFile => logo.startsWith('file:') ? logo.substring(5) : null;
+
+  /// شعار منصة تواصل (`social:<id>`).
+  String? get logoSocial =>
+      logo.startsWith('social:') ? logo.substring(7) : null;
 
   bool _isPaletteColors() {
     for (final p in QrPalette.all) {
@@ -172,6 +197,7 @@ class QrStyle {
     QrShape? shape,
     EyeShape? eyeShape,
     String? logo,
+    LogoSize? logoSize,
     String? caption,
     FrameStyle? frame,
     Color? Function()? frameColor,
@@ -184,6 +210,7 @@ class QrStyle {
         shape: shape ?? this.shape,
         eyeShape: eyeShape ?? this.eyeShape,
         logo: logo ?? this.logo,
+        logoSize: logoSize ?? this.logoSize,
         caption: caption ?? this.caption,
         frame: frame ?? this.frame,
         frameColor: frameColor != null ? frameColor() : this.frameColor,
@@ -198,6 +225,7 @@ class QrStyle {
         shape: t.shape,
         eyeShape: t.eyeShape,
         logo: t.logo.isNotEmpty ? t.logo : logo,
+        logoSize: logoSize,
         caption: t.caption.isNotEmpty ? t.caption : caption,
         frame: t.frame,
         frameColor: t.frameColor,
@@ -211,6 +239,7 @@ class QrStyle {
         'shape': shape.name,
         'eyeShape': eyeShape.name,
         'logo': logo,
+        if (logoSize != LogoSize.medium) 'logoSize': logoSize.name,
         'caption': caption,
         'frame': frame.name,
         if (frameColor != null) 'frameColor': frameColor!.toARGB32(),
@@ -226,6 +255,7 @@ class QrStyle {
       shape: QrShape.values.asNameMap()[j['shape']] ?? QrShape.round,
       eyeShape: EyeShape.values.asNameMap()[j['eyeShape']] ?? EyeShape.rounded,
       logo: j['logo'] as String? ?? '',
+      logoSize: LogoSize.values.asNameMap()[j['logoSize']] ?? LogoSize.medium,
       caption: j['caption'] as String? ?? '',
       frame: FrameStyle.values.asNameMap()[j['frame']] ?? FrameStyle.none,
       frameColor: c('frameColor'),
@@ -242,13 +272,15 @@ class QrStyle {
       other.shape == shape &&
       other.eyeShape == eyeShape &&
       other.logo == logo &&
+      other.logoSize == logoSize &&
       other.caption == caption &&
       other.frame == frame &&
       other.frameColor == frameColor;
 
   @override
   int get hashCode => Object.hash(
-      fg, fg2, bg, eye, shape, eyeShape, logo, caption, frame, frameColor);
+      fg, fg2, bg, eye, shape, eyeShape, logo, logoSize, caption, frame,
+      frameColor);
 }
 
 /// ألوان جاهزة (نفس ألوان نسخة ١٫٠، ونحتاجها لقراءة السجل القديم).

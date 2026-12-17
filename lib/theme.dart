@@ -184,3 +184,12 @@ String arDigits(Object value) {
         (m) => ar[int.parse(m[0]!)],
       );
 }
+
+/// عكس arDigits: الأرقام العربية والفارسية لأرقام عادية.
+String westernDigits(String s) => s.replaceAllMapped(
+      RegExp(r'[٠-٩۰-۹]'),
+      (m) {
+        final c = m[0]!.codeUnitAt(0);
+        return '${c >= 0x06F0 ? c - 0x06F0 : c - 0x0660}';
+      },
+    );

@@ -56,6 +56,17 @@ enum ProFeature {
   lock,
   backup,
   folders,
+  design,
+  brand,
+  inventory,
+  widget,
+  animate,
+  art,
+  nfc,
+  ocr,
+  watch,
+  loyalty,
+  labels,
 }
 
 extension ProFeatureInfo on ProFeature {
@@ -81,6 +92,29 @@ extension ProFeatureInfo on ProFeature {
         ProFeature.folders => tr(
             'أكثر من ${arDigits('$kFreeFolders')} مجلدات من برو',
             'More than $kFreeFolders folders is part of Pro'),
+        ProFeature.design => tr('حفظ ومشاركة التصميم من الصفر من برو',
+            'Saving and sharing your own designs is part of Pro'),
+        ProFeature.brand => tr('هوية علامتك على كل القوالب من برو',
+            'Your brand on every template is part of Pro'),
+        ProFeature.inventory => tr('الجرد وتصدير الكميات من برو',
+            'Stock counts and export are part of Pro'),
+        ProFeature.widget => tr('رمزك على الشاشة الرئيسية من برو',
+            'Your code on the Home Screen is part of Pro'),
+        ProFeature.animate => tr('الرمز المتحرك للستوري من برو',
+            'Animated codes for stories are part of Pro'),
+        ProFeature.art => tr('حفظ ومشاركة الرمز الفني من برو',
+            'Saving and sharing artistic codes is part of Pro'),
+        ProFeature.nfc => tr('الكتابة على ستيكرات NFC من برو',
+            'Writing NFC stickers is part of Pro'),
+        ProFeature.ocr => tr('نسخ النص من الصور من برو',
+            'Copying text from photos is part of Pro'),
+        ProFeature.watch => tr('رموزك على Apple Watch من برو',
+            'Your codes on Apple Watch are part of Pro'),
+        ProFeature.loyalty => tr(
+            'أكثر من ${arDigits('$kFreeLoyaltyCustomers')} زباين ببطاقة الولاء والتصدير من برو',
+            'More than $kFreeLoyaltyCustomers loyalty customers and export are part of Pro'),
+        ProFeature.labels => tr('طباعة ملصقات الأسعار و PDF من برو',
+            'Printing price labels and PDF are part of Pro'),
       };
 }
 
@@ -88,13 +122,22 @@ extension ProFeatureInfo on ProFeature {
 const kFreeFolders = 3;
 const kFreeHuntStations = 3;
 
+/// بطاقة الولاء: المجاني بيجرّبها لحد هالعدد من الزباين.
+const kFreeLoyaltyCustomers = 5;
+
 /// قوالب الشخصيات والأفكار المجانية (الباقي برو).
 const kFreeTemplateIds = {
+  'work_apply',
+  'prop_rent',
+  'ev_birthday',
+  'com_lost',
   'char_peace',
   'char_blob',
   'char_wallet',
   'char_bear',
   'idea_scratch',
+  'biz_wifi',
+  'biz_social',
 };
 
 /// حالة الاشتراك. الشراء كله عن طريق Apple أو Google Play مباشرة،

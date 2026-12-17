@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- الكاميرا: لمسح رموز QR -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
     <!-- حفظ صورة الرمز في المعرض (مطلوب فقط لأندرويد ١٠ وأقدم) -->
@@ -68,6 +70,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/scan_widget_info" />
+        </receiver>
+        <!-- ويدجت "رمزي": رمز بيختاره المستخدم -->
+        <receiver
+            android:name=".CodeWidgetProvider"
+            android:exported="false"
+            android:label="@string/code_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/code_widget_info" />
         </receiver>
         <!-- مربّع "امسح QR" بالإعدادات السريعة -->
         <service

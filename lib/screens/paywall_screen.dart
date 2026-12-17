@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/pro.dart';
+import '../native/capture_guard.dart';
 import '../l10n.dart';
 import '../theme.dart';
+import '../widgets/pro_preview.dart';
 import '../widgets/common.dart';
 
 /// روابط الشروط والخصوصية (مطلوبة جنب الاشتراك).
@@ -169,8 +171,16 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   SizedBox(height: 22),
                   // الأسعار أول إشي، والمزايا تحتها.
                   if (_pro.isPro) _status() else _plans(),
-                  SizedBox(height: 18),
-                  _features(),
+                  if (!_pro.isPro) ...[
+                    SizedBox(height: 22),
+                    ProCaptureGuard(
+                        active: true, prompt: false, child: ProCompare()),
+                  ],
+                  SizedBox(height: 22),
+                  ProCaptureGuard(
+                      active: !_pro.isPro, prompt: false, child: ProGallery()),
+                  SizedBox(height: 22),
+                  ProTable(),
                   SizedBox(height: 12),
                   _freeNote(),
                 ],
@@ -217,99 +227,6 @@ class _PaywallScreenState extends State<PaywallScreen> {
           ),
         ],
       );
-
-  Widget _features() {
-    final rows = <(IconData, String, String)>[
-      (
-        Icons.auto_awesome_rounded,
-        tr('كل القوالب', 'Every template'),
-        tr('٣٩ شخصية وفكرة مجنونة للبوسترات',
-            '39 characters and wild ideas for posters'),
-      ),
-      (
-        Icons.layers_clear_outlined,
-        tr('بدون علامة رَمز', 'No Ramz mark'),
-        tr('على البوسترات والستيكرات', 'On posters and stickers'),
-      ),
-      (
-        Icons.palette_outlined,
-        tr('التصميم الكامل', 'Full styling'),
-        tr('شعار بنص الرمز، ألوان وتدرّجات، وشكل العيون',
-            'Logo in the code, colours, gradients and eye shapes'),
-      ),
-      (
-        Icons.print_outlined,
-        tr('طباعة بجودة عالية', 'High-quality print'),
-        tr('PDF و A4 جاهز للمطبعة', 'Print-ready A4 and PDF'),
-      ),
-      (
-        Icons.storefront_outlined,
-        tr('أدوات المحلات', 'Business tools'),
-        tr('إنشاء بالجملة من إكسل، وتصدير قائمة الحضور',
-            'Bulk create from Excel, and attendance export'),
-      ),
-      (
-        Icons.emoji_events_outlined,
-        tr('لعبة الكنز بدون حد', 'Unlimited treasure hunts'),
-        tr('أكثر من ٣ محطات', 'More than 3 stations'),
-      ),
-      (
-        Icons.lock_outline_rounded,
-        tr('القفل والنسخ الاحتياطي', 'Lock and backup'),
-        tr('ومجلدات للسجل بدون حد', 'Plus unlimited history folders'),
-      ),
-    ];
-    return Container(
-      padding: EdgeInsets.fromLTRB(14, 6, 14, 6),
-      decoration: BoxDecoration(
-        color: AppColors.s1,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Column(
-        children: [
-          for (final (icon, title, sub) in rows)
-            Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: AppColors.limeSoft,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(icon, size: 20, color: AppColors.accent),
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title,
-                            style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.tx)),
-                        Text(sub,
-                            style: TextStyle(
-                                fontSize: 12.5,
-                                color: AppColors.mut,
-                                height: 1.4)),
-                      ],
-                    ),
-                  ),
-                  if (_pro.isPro)
-                    Icon(Icons.check_circle_rounded,
-                        size: 20, color: AppColors.accent),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 
   Widget _freeNote() => Row(
         crossAxisAlignment: CrossAxisAlignment.start,

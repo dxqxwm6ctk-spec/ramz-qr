@@ -100,6 +100,16 @@ jobs:
             *) echo "::warning::iOS SDK is $SDK. From April 2027 App Store Connect needs the iOS 27 SDK or later." ;;
           esac
 
+      - name: Make sure the watchOS platform is installed
+        # The app carries an Apple Watch app (ios/RamzWatch), so the build needs watchOS too.
+        run: |
+          set -euo pipefail
+          if ! xcodebuild -showsdks | grep -q watchos; then
+            echo "watchOS SDK not found, downloading the platform"
+            xcodebuild -downloadPlatform watchOS
+          fi
+          xcodebuild -showsdks | grep -i watch
+
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
@@ -126,8 +136,18 @@ jobs:
         # them from the app's signature, so we add an ad-hoc signature that holds
         # them (Wi-Fi join needs com.apple.developer.networking.HotspotConfiguration).
         # Export replaces this signature with the real one.
+        # $(AppIdentifierPrefix) in the entitlements files is filled in with the Team ID
+        # (the shared keychain group the "My code" widget reads).
+        env:
+          TEAM_ID: ${{ steps.team.outputs.team_id }}
         run: |
           set -euo pipefail
+          ENT_DIR="$RUNNER_TEMP/entitlements"
+          mkdir -p "$ENT_DIR"
+          sed "s/\$(AppIdentifierPrefix)/$TEAM_ID./g" ios/Runner/Runner.entitlements > "$ENT_DIR/Runner.entitlements"
+          sed "s/\$(AppIdentifierPrefix)/$TEAM_ID./g" ios/ScanWidget/ScanWidget.entitlements > "$ENT_DIR/ScanWidget.entitlements"
+          plutil -lint "$ENT_DIR/Runner.entitlements" "$ENT_DIR/ScanWidget.entitlements"
+          cat "$ENT_DIR/Runner.entitlements"
           APP=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
           if [ -d "$APP/Frameworks" ]; then
             find "$APP/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -print0 \
@@ -140,10 +160,22 @@ jobs:
               find "$EXT/Frameworks" -maxdepth 1 -name '*.framework' -print0 \
                 | xargs -0 -I{} codesign --force --sign - --timestamp=none "{}"
             fi
-            codesign --force --sign - --timestamp=none "$EXT"
+            if [ "$(basename "$EXT")" = "ScanWidget.appex" ]; then
+              codesign --force --sign - --timestamp=none \
+                --entitlements "$ENT_DIR/ScanWidget.entitlements" "$EXT"
+              codesign -d --entitlements - "$EXT"
+            else
+              codesign --force --sign - --timestamp=none "$EXT"
+            fi
+          done
+          # The Apple Watch app sits in Runner.app/Watch and is signed before the app that holds it.
+          ls -la "$APP/Watch" || true
+          for WAPP in "$APP"/Watch/*.app; do
+            [ -e "$WAPP" ] || continue
+            codesign --force --sign - --timestamp=none "$WAPP"
           done
           codesign --force --sign - --timestamp=none \
-            --entitlements ios/Runner/Runner.entitlements "$APP"
+            --entitlements "$ENT_DIR/Runner.entitlements" "$APP"
           codesign -d --entitlements - "$APP"
 
       - name: Write ExportOptions.plist
@@ -187,6 +219,8 @@ jobs:
           rm -rf "$RUNNER_TEMP/ipa-check" && mkdir -p "$RUNNER_TEMP/ipa-check"
           unzip -q build/ios/ipa/*.ipa -d "$RUNNER_TEMP/ipa-check"
           codesign -d --entitlements - "$RUNNER_TEMP/ipa-check/Payload/Runner.app" || true
+          codesign -d --entitlements - "$RUNNER_TEMP/ipa-check/Payload/Runner.app/PlugIns/ScanWidget.appex" || true
+          ls "$RUNNER_TEMP/ipa-check/Payload/Runner.app/Watch" || echo "::warning::No Watch app in the IPA"
 
       - name: Upload to TestFlight
         env:

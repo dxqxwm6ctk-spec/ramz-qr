@@ -1,0 +1,7 @@
+/* أسماء وصلاحيات التطبيق بالعربي */
+"CFBundleDisplayName" = "رَمز";
+"NSCameraUsageDescription" = "يستخدم رَمز الكاميرا لمسح رموز QR.";
+"NSFaceIDUsageDescription" = "رَمز بيستخدم بصمة الوجه عشان يفتح السجل المقفول.";
+"NSPhotoLibraryAddUsageDescription" = "يحفظ رَمز صورة الرمز في الصور.";
+"NSPhotoLibraryUsageDescription" = "يحتاج رَمز إذن الصور حتى يحفظ صورة الرمز فيها، وحتى تختار منها صورة يقرأ منها الرمز أو صورة تضيفها كشعار للرمز.";
+"NFCReaderUsageDescription" = "رَمز بيستخدم NFC عشان يكتب رابطك على ستيكر NFC.";

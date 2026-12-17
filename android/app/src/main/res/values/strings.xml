@@ -6,4 +6,7 @@
     <string name="scan_widget_description">يفتح رَمز على الكاميرا مباشرة حتى تمسح رمز.</string>
     <!-- مربّع الإعدادات السريعة -->
     <string name="scan_tile_label">امسح QR</string>
+    <string name="code_widget_name">رمزي</string>
+    <string name="code_widget_description">رمز بتختاره من رَمز (منيو، واي فاي، روابطك) على الشاشة الرئيسية.</string>
+    <string name="code_widget_empty">افتح رَمز واختار رمز تحطه هون</string>
 </resources>

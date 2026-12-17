@@ -10,16 +10,21 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../data/brand_kit.dart';
 import '../data/history_store.dart';
 import '../data/pro.dart';
 import '../data/settings.dart';
 import '../data/qr_item.dart';
 import '../l10n.dart';
+import '../native/capture_guard.dart';
 import '../posters/poster_painter.dart';
 import '../posters/poster_templates.dart';
 import '../theme.dart';
+import '../widgets/animated_export_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/qr_view.dart';
+import 'brand_kit_screen.dart';
+import 'design_editor_screen.dart';
 import 'paywall_screen.dart';
 
 /// استوديو التصاميم: يحوّل رمز من رموز المستخدم لبوستر أو ملصق أو خلفية.
@@ -35,7 +40,7 @@ class PosterStudioScreen extends StatefulWidget {
 
 class _PosterStudioScreenState extends State<PosterStudioScreen> {
   QrItem? _item;
-  PosterCategory _cat = PosterCategory.characters;
+  PosterCategory _cat = PosterCategory.business;
   PosterTemplate _t = kPosterTemplates.first;
   final Map<String, PosterOptions> _opts = {};
 
@@ -53,6 +58,11 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
   void initState() {
     super.initState();
     _item = widget.item;
+    final start = _startTemplate(_item);
+    if (start != null) {
+      _t = start;
+      _cat = start.category;
+    }
     _syncFields();
     Pro.instance.addListener(_onPro);
   }
@@ -63,17 +73,39 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
 
   bool get _pro => Pro.instance.isPro;
 
+  /// أول قالب بيناسب نوع الرمز (واي فاي ← لافتة واي فاي، كرت ← كرت شخصي...).
+  static PosterTemplate? _startTemplate(QrItem? item) {
+    final id = switch (item?.type) {
+      QrType.wifi => 'biz_wifi',
+      QrType.contact => 'biz_card',
+      QrType.links => 'biz_links',
+      QrType.social => 'biz_social',
+      _ => null,
+    };
+    if (id == null) return null;
+    for (final t in kPosterTemplates) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
   /// قوالب الشخصيات والأفكار كلها برو، إلا القليل المجاني.
   bool _locked(PosterTemplate t) =>
       !_pro &&
-      (t.category == PosterCategory.characters ||
-          t.category == PosterCategory.ideas) &&
-      !kFreeTemplateIds.contains(t.id);
+      ((t.category.isProCategory && !kFreeTemplateIds.contains(t.id)) ||
+          _optsFor(t).palette < 0);
+
+  /// المقفول بس عشان ألوان الهوية (القالب نفسه مجاني).
+  bool get _brandOnly =>
+      !_pro &&
+      _o.palette < 0 &&
+      !(_t.category.isProCategory && !kFreeTemplateIds.contains(_t.id));
 
   /// قبل الحفظ أو المشاركة أو الطباعة: القالب لازم يكون مفتوح.
   Future<bool> _unlocked() async {
     if (!_locked(_t)) return true;
-    return requirePro(context, ProFeature.templates);
+    return requirePro(
+        context, _brandOnly ? ProFeature.brand : ProFeature.templates);
   }
 
   @override
@@ -363,6 +395,13 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                 height: 22,
                 child: CircularProgressIndicator(
                     strokeWidth: 2.4, color: AppColors.accent),
+              )
+            else if (_item != null)
+              IconBtn(
+                icon: Icons.draw_outlined,
+                label: tr('تصميم من الصفر', 'Design from scratch'),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => DesignEditorScreen(item: _item))),
               ),
           ],
         ),
@@ -489,7 +528,12 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
         final previewH = (c.maxHeight * 0.4).clamp(200.0, 520.0);
         return Column(
           children: [
-            SizedBox(height: previewH, child: _preview()),
+            SizedBox(
+                height: previewH,
+                child: ProCaptureGuard(
+                    active: _locked(_t),
+                    feature: ProFeature.templates,
+                    child: _preview())),
             SizedBox(height: 10),
             Expanded(
               child: ListView(
@@ -509,7 +553,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
       });
 
   Widget _posterPaint(PosterTemplate t, PosterOptions o,
-          {bool watermark = false}) =>
+          {bool watermark = false, bool guard = false}) =>
       ListenableBuilder(
         listenable: LogoStore.instance,
         builder: (context, _) => CustomPaint(
@@ -522,13 +566,14 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                 : null,
             codeLogo: LogoStore.instance.image(_item!.style.logoFile),
             watermark: watermark,
+            guard: guard,
           ),
         ),
       );
 
   Widget _preview() {
     final o = _o;
-    final transparent = _t.palettes[o.palette.clamp(0, _t.palettes.length - 1)].transparent;
+    final transparent = _t.paletteAt(o.palette).transparent;
     return LayoutBuilder(builder: (context, c) {
       final aspect = o.size.aspect;
       var h = c.maxHeight - 8;
@@ -564,7 +609,8 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                 children: [
                   if (transparent) CustomPaint(painter: _Checker()),
                   RepaintBoundary(
-                      child: _posterPaint(_t, o, watermark: !_pro)),
+                      child: _posterPaint(_t, o,
+                          watermark: !_pro, guard: _locked(_t))),
                   if (_locked(_t))
                     PositionedDirectional(
                         top: 10, end: 10, child: ProBadge()),
@@ -577,55 +623,46 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
     });
   }
 
-  Widget _categoryChips() => Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16),
-        child: Container(
-          height: 46,
-          padding: EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: AppColors.s1,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: Row(
-            children: [
-              for (final c in PosterCategory.values)
-                Expanded(
-                  child: Tap(
-                    onTap: () => _selectCategory(c),
-                    semanticLabel: c.label,
-                    selected: c == _cat,
-                    child: AnimatedContainer(
-                      duration: Duration(milliseconds: 180),
-                      alignment: Alignment.center,
-                      padding: EdgeInsets.symmetric(horizontal: 6),
-                      decoration: BoxDecoration(
-                        color: c == _cat ? AppColors.lime : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(c.icon,
-                              size: 16,
-                              color: c == _cat ? AppColors.onLime : AppColors.mut),
-                          SizedBox(width: 5),
-                          Text(
-                            c.label,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight:
-                                  c == _cat ? FontWeight.w700 : FontWeight.w500,
-                              color: c == _cat ? AppColors.onLime : AppColors.tx2,
-                            ),
-                          ),
-                        ]),
-                      ),
+  Widget _categoryChips() => SizedBox(
+        height: 42,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          itemCount: PosterCategory.values.length,
+          separatorBuilder: (_, __) => SizedBox(width: 8),
+          itemBuilder: (_, i) {
+            final c = PosterCategory.values[i];
+            final on = c == _cat;
+            return Tap(
+              onTap: () => _selectCategory(c),
+              semanticLabel: c.label,
+              selected: on,
+              child: AnimatedContainer(
+                duration: Duration(milliseconds: 180),
+                alignment: Alignment.center,
+                padding: EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: on ? AppColors.lime : AppColors.s1,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                      color: on ? AppColors.lime : AppColors.line),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(c.icon,
+                      size: 16, color: on ? AppColors.onLime : AppColors.mut),
+                  SizedBox(width: 6),
+                  Text(
+                    c.label,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                      color: on ? AppColors.onLime : AppColors.tx2,
                     ),
                   ),
-                ),
-            ],
-          ),
+                ]),
+              ),
+            );
+          },
         ),
       );
 
@@ -665,7 +702,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Stack(fit: StackFit.expand, children: [
-                      if (t.palettes[o.palette.clamp(0, t.palettes.length - 1)].transparent)
+                      if (t.paletteAt(o.palette).transparent)
                         CustomPaint(painter: _Checker(cell: 6)),
                       RepaintBoundary(child: _posterPaint(t, o)),
                       if (_locked(t))
@@ -735,6 +772,10 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
         decoration: fieldDecoration(hint: hint),
       );
 
+  /// قوالب بتعرض "السطر الأخير" كبطاقات تفاصيل.
+  static bool _chipFooter(PosterTemplate t) =>
+      t.scene == PosterScene.bizChips || t.scene == PosterScene.bizListing;
+
   Widget _editor() {
     final o = _o;
     final t = _t;
@@ -762,7 +803,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   children: [
-                    for (final p in kCaptionPresets)
+                    for (final p in captionPresetsFor(t))
                       Padding(
                         padding: EdgeInsetsDirectional.only(end: 6),
                         child: _Chip(
@@ -779,23 +820,36 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                   ],
                 ),
               ),
-              if (t.hasHeader) ...[
+              if (t.hasHeader || t.category.isBusiness) ...[
                 SizedBox(height: 12),
                 _label(tr('العنوان', 'Title')),
-                _field(_header, t.defaultHeader, (v) => _update(_o.copyWith(header: v))),
+                _field(_header, t.defaultHeader.isEmpty ? tr('اختياري', 'Optional') : t.defaultHeader,
+                    (v) => _update(_o.copyWith(header: v))),
               ],
               if (t.hasShopName) ...[
                 SizedBox(height: 12),
                 _label(t.id == 'print_wifi'
                     ? tr('اسم الشبكة أو المكان', 'Network or place name')
-                    : tr('اسم المحل أو الحساب', 'Shop or account name')),
-                _field(_shop, tr('مثلًا: مقهى الحارة', 'e.g. Corner Café'),
+                    : t.shopAr.isNotEmpty
+                        ? tr('النص الكبير', 'Main text')
+                        : tr('اسم المحل أو الحساب', 'Shop or account name')),
+                _field(
+                    _shop,
+                    t.shopAr.isNotEmpty
+                        ? tr(t.shopAr, t.shopEn)
+                        : tr('مثلًا: مقهى الحارة', 'e.g. Corner Café'),
                     (v) => _update(_o.copyWith(shopName: v))),
               ],
-              if (t.hasFooter) ...[
+              if (t.hasFooter || t.category.isBusiness) ...[
                 SizedBox(height: 12),
-                _label(tr('السطر الأخير', 'Footer')),
-                _field(_footer, t.defaultFooter, (v) => _update(_o.copyWith(footer: v))),
+                _label(_chipFooter(t)
+                    ? tr('التفاصيل (كل سطر بطاقة لحاله)', 'Details (one per line)')
+                    : tr('السطر الأخير', 'Footer')),
+                _field(
+                    _footer,
+                    t.defaultFooter.isEmpty ? tr('اختياري', 'Optional') : t.defaultFooter,
+                    (v) => _update(_o.copyWith(footer: v)),
+                    maxLines: t.defaultFooter.contains('\n') || _chipFooter(t) ? 4 : 1),
               ],
             ],
           ),
@@ -806,6 +860,30 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
             spacing: 10,
             runSpacing: 10,
             children: [
+              if (t.supportsBrand)
+                ListenableBuilder(
+                  listenable: BrandKit.instance,
+                  builder: (context, _) => _BrandSwatch(
+                    selected: o.palette < 0,
+                    onTap: () async {
+                      if (!BrandKit.instance.isSet) {
+                        await Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => const BrandKitScreen()));
+                        if (!mounted || !BrandKit.instance.isSet) return;
+                      }
+                      final b = BrandKit.instance;
+                      var next = _o.copyWith(palette: kBrandPalette);
+                      if (t.supportsLogo && b.logo != null) {
+                        next = next.copyWith(logo: () => b.logo, showLogo: true);
+                      }
+                      if (t.hasShopName && t.shopAr.isEmpty && b.name.trim().isNotEmpty) {
+                        next = next.copyWith(shopName: b.name.trim());
+                        _shop.text = b.name.trim();
+                      }
+                      _update(next);
+                    },
+                  ),
+                ),
               for (final (i, p) in t.palettes.indexed)
                 _Swatch(
                   palette: p,
@@ -905,27 +983,39 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
           Tap(
             onTap: () => showPaywall(context,
                 feature: _locked(_t)
-                    ? ProFeature.templates
+                    ? (_brandOnly ? ProFeature.brand : ProFeature.templates)
                     : ProFeature.watermark),
             semanticLabel: tr('رَمز برو', 'Ramz Pro'),
-            child: Padding(
-              padding: EdgeInsets.only(bottom: 10),
+            child: Container(
+              margin: EdgeInsets.only(bottom: 10),
+              padding: EdgeInsets.symmetric(
+                  horizontal: _locked(_t) ? 12 : 0, vertical: _locked(_t) ? 9 : 0),
+              decoration: _locked(_t)
+                  ? BoxDecoration(
+                      color: AppColors.lime.withValues(alpha: .10),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                          color: AppColors.lime.withValues(alpha: .55)),
+                    )
+                  : null,
               child: Row(children: [
                 ProBadge(small: true),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     _locked(_t)
-                        ? tr('هذا القالب من برو، جرّبه وافتحه لما يعجبك',
-                            'This template is Pro: try it, unlock it when you like it')
+                        ? tr('عم تجرّبه على رمزك. افتحه لما يعجبك',
+                            "You're trying it on your code. Unlock it when you love it")
                         : tr('مع برو بتحفظ بدون علامة رَمز',
                             'With Pro you save without the Ramz mark'),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, color: AppColors.mut),
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        color: _locked(_t) ? AppColors.tx : AppColors.mut),
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded,
+                Icon(isEn ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
                     size: 18, color: AppColors.mut),
               ]),
             ),
@@ -935,8 +1025,10 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
           Expanded(
             flex: 3,
             child: _ActionButton(
-              label: tr('حفظ بالصور', 'Save to Photos'),
-              icon: Icons.download_rounded,
+              label: _locked(_t)
+                  ? tr('افتحه واحفظه', 'Unlock')
+                  : tr('حفظ بالصور', 'Save to Photos'),
+              icon: _locked(_t) ? Icons.lock_open_rounded : Icons.download_rounded,
               primary: true,
               onTap: _busy ? null : _save,
             ),
@@ -972,12 +1064,59 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
           ],
         ],
       ),
+        SizedBox(height: 8),
+        _AnimateLink(
+          pro: _pro,
+          onTap: _busy || _item == null
+              ? null
+              : () => showAnimatedExportSheet(context,
+                  png: _png, fileName: '${_fileName}_story'),
+        ),
       ]),
     );
   }
 }
 
 // ======================= عناصر صغيرة =======================
+
+/// "متحرك للستوري" تحت أزرار الحفظ.
+class _AnimateLink extends StatelessWidget {
+  const _AnimateLink({required this.pro, required this.onTap});
+  final bool pro;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = tr('متحرك للستوري (فيديو أو GIF)', 'Animated for stories (video or GIF)');
+    return Tap(
+      onTap: onTap,
+      semanticLabel: label,
+      child: Container(
+        height: 40,
+        padding: EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: AppColors.s1,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(children: [
+          Icon(Icons.movie_filter_outlined, size: 19, color: AppColors.accent),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.tx)),
+          ),
+          if (!pro) ProBadge(small: true),
+        ]),
+      ),
+    );
+  }
+}
 
 class _Chip extends StatelessWidget {
   const _Chip({
@@ -1050,6 +1189,44 @@ class _Swatch extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// "هويتي": ألوان العلامة المحفوظة.
+class _BrandSwatch extends StatelessWidget {
+  const _BrandSwatch({required this.selected, required this.onTap});
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = BrandKit.instance;
+    return Tap(
+      onTap: onTap,
+      semanticLabel: tr('ألوان هويتي', 'My brand colours'),
+      selected: selected,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        AnimatedContainer(
+          duration: Duration(milliseconds: 160),
+          width: 46,
+          height: 46,
+          padding: EdgeInsets.all(selected ? 3 : 0),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+                color: selected ? AppColors.lime : AppColors.line2,
+                width: selected ? 2.5 : 1),
+          ),
+          child: ClipOval(
+            child: b.isSet
+                ? CustomPaint(painter: _SwatchPainter(b.palette))
+                : Container(
+                    color: AppColors.s2,
+                    child: Icon(Icons.add_rounded, color: AppColors.mut, size: 20)),
+          ),
+        ),
+      ]),
+    );
+  }
 }
 
 class _SwatchPainter extends CustomPainter {

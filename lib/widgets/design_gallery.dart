@@ -139,7 +139,10 @@ class DesignTile extends StatelessWidget {
                 ),
                 padding: EdgeInsets.all(6),
                 child: ExcludeSemantics(
-                  child: QrDesignView(data: data, style: design.style),
+                  child: QrDesignView(
+                      data: data,
+                      style: design.style,
+                      guard: !Pro.instance.isPro && design.style.usesPro),
                 ),
               ),
             ),

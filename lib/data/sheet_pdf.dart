@@ -219,12 +219,22 @@ List<pw.Widget> _rowOrder(List<pw.Widget> cells) =>
 enum SheetGrid {
   g2x3(2, 3),
   g3x4(3, 4),
-  g4x5(4, 5);
+  g4x5(4, 5),
+  // ستيكرات: الرمز جنب الرقم/الاسم بدل ما يكون فوقه.
+  s3x7(3, 7),
+  s4x10(4, 10),
+  s5x13(5, 13);
 
   final int cols, rows;
   const SheetGrid(this.cols, this.rows);
   int get perPage => cols * rows;
   String get label => '${arDigits(cols)}×${arDigits(rows)}';
+
+  /// خانات عريضة وقصيرة (ورق ستيكرات).
+  bool get sticker => rows > cols * 1.6;
+
+  static const List<SheetGrid> sheets = [g2x3, g3x4, g4x5];
+  static const List<SheetGrid> stickers = [s3x7, s4x10, s5x13];
 }
 
 /// رمز واحد بالورقة.
@@ -257,28 +267,88 @@ Future<Uint8List> buildQrSheetPdf(
     SheetGrid.g2x3 => 13.0,
     SheetGrid.g3x4 => 10.0,
     SheetGrid.g4x5 => 8.0,
+    SheetGrid.s3x7 => 9.0,
+    SheetGrid.s4x10 => 7.0,
+    SheetGrid.s5x13 => 6.0,
   };
+  final sticker = grid.sticker;
   final labelBox = labelSize * 1.35 * 2 + 2;
-  final pad = cellW * 0.09;
-  final qrSize = [cellW - pad * 2, cellH - pad * 2 - (showLabel ? labelBox + 6 : 0)]
-      .reduce((a, b) => a < b ? a : b);
+  final pad = sticker ? cellH * 0.1 : cellW * 0.09;
+  final qrSize = sticker
+      ? [cellH - pad * 2, cellW * 0.48].reduce((a, b) => a < b ? a : b)
+      : [cellW - pad * 2, cellH - pad * 2 - (showLabel ? labelBox + 6 : 0)]
+          .reduce((a, b) => a < b ? a : b);
+  // عرض النص جنب الرمز بالستيكر.
+  final textW = cellW - qrSize - pad * 3;
 
   // نجهّز كل النصوص أولًا (الرسم غير متزامن).
   final labels = <PdfLabel>[];
   final numbers = <PdfLabel>[];
   for (final c in codes) {
-    labels.add(showLabel
+    labels.add(showLabel && c.label.isNotEmpty
         ? await k.render(c.label,
-            size: labelSize, font: PdfFont.bold, maxWidth: cellW - pad)
+            size: labelSize,
+            font: sticker ? PdfFont.regular : PdfFont.bold,
+            color: sticker ? const Color(0xFF4A4F57) : const Color(0xFF000000),
+            maxWidth: sticker ? textW : cellW - pad,
+            align: sticker
+                ? (isEn ? TextAlign.left : TextAlign.right)
+                : TextAlign.center)
         : const PdfLabel(null, 0, 0));
     numbers.add(showNumber && c.number > 0
-        ? await k.render(arDigits('#${c.number}'),
-            size: labelSize * 0.8, color: _grey, maxLines: 1, maxWidth: 60)
+        ? sticker
+            ? await k.render(arDigits('${c.number}'),
+                size: labelSize * 1.7,
+                font: PdfFont.bold,
+                maxLines: 1,
+                maxWidth: textW,
+                align: isEn ? TextAlign.left : TextAlign.right)
+            : await k.render(arDigits('#${c.number}'),
+                size: labelSize * 0.8, color: _grey, maxLines: 1, maxWidth: 60)
         : const PdfLabel(null, 0, 0));
   }
   final footers = await _footers(k, title, pages.length);
 
+  pw.Widget stickerCell(int i) {
+    final code = codes[i];
+    final text = pw.SizedBox(
+      width: textW,
+      child: pw.Column(
+        mainAxisAlignment: pw.MainAxisAlignment.center,
+        crossAxisAlignment:
+            isEn ? pw.CrossAxisAlignment.start : pw.CrossAxisAlignment.end,
+        children: [
+          if (numbers[i].image != null) numbers[i].widget(),
+          if (numbers[i].image != null && labels[i].image != null)
+            pw.SizedBox(height: 2),
+          if (labels[i].image != null) labels[i].widget(),
+        ],
+      ),
+    );
+    return pw.Container(
+      width: cellW,
+      height: cellH,
+      padding: pw.EdgeInsets.all(pad),
+      decoration: cutLines
+          ? pw.BoxDecoration(
+              border: pw.Border.all(
+                  color: PdfColors.grey300,
+                  width: 0.5,
+                  style: pw.BorderStyle.dashed))
+          : null,
+      child: pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.center,
+        children: _rowOrder([
+          _qrBox(code.data, qrSize),
+          pw.SizedBox(width: pad),
+          text,
+        ]),
+      ),
+    );
+  }
+
   pw.Widget cell(int i) {
+    if (sticker) return stickerCell(i);
     final code = codes[i];
     return pw.Container(
       width: cellW,

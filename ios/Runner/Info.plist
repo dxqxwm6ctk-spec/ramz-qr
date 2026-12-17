@@ -8,6 +8,8 @@
 	<string>رَمز بيستخدم بصمة الوجه عشان يفتح السجل المقفول.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>يحفظ رَمز صورة الرمز في الصور.</string>
+	<key>NFCReaderUsageDescription</key>
+	<string>رَمز بيستخدم NFC عشان يكتب رابطك على ستيكر NFC.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>يحتاج رَمز إذن الصور حتى يحفظ صورة الرمز فيها، وحتى تختار منها صورة يقرأ منها الرمز أو صورة تضيفها كشعار للرمز.</string>
 	<key>LSApplicationQueriesSchemes</key>

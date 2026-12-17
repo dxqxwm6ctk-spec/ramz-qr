@@ -39,6 +39,16 @@ jobs:
             *) echo "::warning::iOS SDK is $SDK. From April 2027 App Store Connect needs the iOS 27 SDK or later." ;;
           esac
 
+      - name: Make sure the watchOS platform is installed
+        # The app carries an Apple Watch app (ios/RamzWatch), so the build needs watchOS too.
+        run: |
+          set -euo pipefail
+          if ! xcodebuild -showsdks | grep -q watchos; then
+            echo "watchOS SDK not found, downloading the platform"
+            xcodebuild -downloadPlatform watchOS
+          fi
+          xcodebuild -showsdks | grep -i watch
+
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
@@ -59,6 +69,9 @@ jobs:
           rm -rf Payload
           mkdir Payload
           cp -R Runner.app Payload/
+          # Sideloadly signs with a personal Apple ID, which often can't sign a watch app,
+          # so this IPA leaves the Apple Watch app out. The TestFlight build has it.
+          rm -rf Payload/Runner.app/Watch
           zip -qry "$GITHUB_WORKSPACE/ramz-qr-sideloadly.ipa" Payload
           ls -lh "$GITHUB_WORKSPACE/ramz-qr-sideloadly.ipa"
 

@@ -52,4 +52,7 @@ flutter {
 dependencies {
     // ثيم AppCompat اللي بيحتاجه local_auth (بصمة الوجه/الإصبع).
     implementation("androidx.appcompat:appcompat:1.7.0")
+    // نسخ النص من الصور، على الجهاز بدون نت (نموذج الحروف اللاتينية مدموج بالتطبيق).
+    // ML Kit ما عنده نموذج عربي، فالعربي على أندرويد لسا مش مدعوم بدون نت.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 }

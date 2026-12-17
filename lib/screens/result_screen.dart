@@ -12,18 +12,25 @@ import 'package:share_plus/share_plus.dart';
 
 import '../data/history_store.dart';
 import '../data/link_check.dart';
+import '../data/pro.dart';
 import '../data/qr_content.dart';
 import '../data/qr_item.dart';
 import '../data/settings.dart';
 import '../l10n.dart';
+import '../native/code_widget.dart';
 import '../theme.dart';
+import '../widgets/code_widget_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_sheet.dart';
 import '../widgets/link_guard.dart';
 import '../widgets/qr_view.dart';
+import '../widgets/social_badge.dart';
 import '../widgets/special_cards.dart';
 import '../widgets/wifi_join_button.dart';
 import 'create_screen.dart';
+import 'paywall_screen.dart' show ProBadge;
+import 'art_qr_screen.dart';
+import 'nfc_write_screen.dart';
 import 'poster_studio_screen.dart';
 
 // ---------------------------------------------------------------------------
@@ -220,6 +227,7 @@ class _ResultScreenState extends State<ResultScreen> {
         QrType.whatsapp => tr('نسخ الرابط', 'Copy link'),
         QrType.event => tr('نسخ التفاصيل', 'Copy details'),
         QrType.social => tr('نسخ الرابط', 'Copy link'),
+        QrType.links => tr('نسخ الروابط', 'Copy links'),
         QrType.product => tr('نسخ الرقم', 'Copy number'),
         QrType.payment => tr('نسخ الكود', 'Copy code'),
         QrType.invoice => tr('نسخ التفاصيل', 'Copy details'),
@@ -229,6 +237,10 @@ class _ResultScreenState extends State<ResultScreen> {
   String _copyText(QrItem item, ParsedQr p) {
     if (item.type == QrType.wifi) return _wifiSsid(item) ?? p.title;
     if (item.type == QrType.product || item.isLinear) return item.data.trim();
+    if (item.type == QrType.links) {
+      final l = LinkEntry.decode(item.fields['links']);
+      if (l.isNotEmpty) return l.map((e) => e.url).join('\n');
+    }
     return p.copyText;
   }
 
@@ -310,6 +322,7 @@ class _ResultScreenState extends State<ResultScreen> {
             Icons.key_rounded, (_) => _copy('wifiPass', p.copyText),
             key: 'wifiPass');
       case QrType.text:
+      case QrType.links:
         return null;
       // الدفع: رَمز ما بيفتح تطبيقات بنوك ولا بيدفع.
       case QrType.payment:
@@ -518,6 +531,31 @@ class _ResultScreenState extends State<ResultScreen> {
               subtitle: folder?.name,
               onTap: () => Navigator.pop(c, 'folder'),
             ),
+            if (!item.isLinear && CodeWidget.supported)
+              SheetRow(
+                leading: Icon(Icons.widgets_outlined,
+                    size: 20, color: AppColors.tx2),
+                title: tr('عالشاشة الرئيسية', 'On the home screen'),
+                subtitle: tr('ويدجت فيه هالرمز', 'A widget showing this code'),
+                trailing: Pro.instance.isPro ? null : ProBadge(small: true),
+                onTap: () => Navigator.pop(c, 'widget'),
+              ),
+            if (!item.isLinear)
+              SheetRow(
+                leading: Icon(Icons.palette_outlined,
+                    size: 20, color: AppColors.tx2),
+                title: tr('رمز فني', 'Artistic version'),
+                subtitle: tr('هالرمز جوا صورتك أو لوجوك',
+                    'This code inside your photo or logo'),
+                trailing: Pro.instance.isPro ? null : ProBadge(small: true),
+                onTap: () => Navigator.pop(c, 'art'),
+              ),
+            SheetRow(
+              leading: Icon(Icons.nfc_rounded, size: 20, color: AppColors.tx2),
+              title: tr('اكتبه على ستيكر NFC', 'Write to an NFC sticker'),
+              trailing: Pro.instance.isPro ? null : ProBadge(small: true),
+              onTap: () => Navigator.pop(c, 'nfc'),
+            ),
             SheetRow(
               leading: Icon(Icons.text_snippet_outlined,
                   size: 20, color: AppColors.tx2),
@@ -542,6 +580,14 @@ class _ResultScreenState extends State<ResultScreen> {
         await HistoryStore.instance.toggleFavorite(item.id);
       case 'folder':
         await _moveToFolder(item);
+      case 'widget':
+        await showCodeWidgetSheet(context, item);
+      case 'art':
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => ArtQrScreen(initialData: item.data)));
+      case 'nfc':
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => NfcWriteScreen(initialData: item.data)));
       case 'text':
         await _shareText(item, origin);
       case 'delete':
@@ -692,6 +738,13 @@ class _ResultScreenState extends State<ResultScreen> {
                     Padding(
                       padding: EdgeInsets.fromLTRB(20, 14, 20, 0),
                       child: InvoiceCard(invoice: parsed.invoice!),
+                    ),
+                  if (item.type == QrType.links &&
+                      LinkEntry.decode(item.fields['links']).isNotEmpty)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(20, 14, 20, 0),
+                      child: _linksCard(
+                          LinkEntry.decode(item.fields['links'])),
                     ),
                   if (parsed.type == QrType.secret)
                     Padding(
@@ -1003,6 +1056,51 @@ class _ResultScreenState extends State<ResultScreen> {
             Icon(Icons.chevron_right_rounded, color: AppColors.mut),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _linksCard(List<LinkEntry> links) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(14, 12, 14, 6),
+      decoration: BoxDecoration(
+        color: AppColors.s1,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(tr('الروابط بهذا الرمز', 'Links in this code'),
+              style: TextStyle(
+                  fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.mut)),
+          SizedBox(height: 6),
+          for (final l in links)
+            Tap(
+              onTap: () {
+                final u = Uri.tryParse(l.url);
+                if (u != null) _open(u);
+              },
+              semanticLabel: '${l.net.name} ${l.handle}',
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 7),
+                child: Row(children: [
+                  SocialBadge(l.net, size: 30),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(l.handle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: TextDirection.ltr,
+                        textAlign: isEn ? TextAlign.left : TextAlign.right,
+                        style: TextStyle(fontSize: 14.5, color: AppColors.tx)),
+                  ),
+                  Icon(Icons.open_in_new_rounded,
+                      size: 18, color: AppColors.mut),
+                ]),
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -4,13 +4,18 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../data/brand_kit.dart';
+import '../data/qr_content.dart';
 import '../data/qr_item.dart';
+import '../l10n.dart';
+import '../widgets/social_badge.dart';
 import '../widgets/qr_view.dart';
 import 'doodles.dart';
 import 'poster_templates.dart';
 
 part 'characters.dart';
 part 'ideas.dart';
+part 'business.dart';
 
 /// خط اليد (عربي + لاتيني).
 const kHandFont = 'Marhey';
@@ -27,7 +32,10 @@ class PosterPainter extends CustomPainter {
     this.logo,
     this.codeLogo,
     this.watermark = false,
-  });
+    this.guard = false,
+  }) : _brand = options.palette < 0 ? BrandKit.instance.signature : 0;
+
+  final int _brand;
 
   final PosterTemplate template;
   final QrItem item;
@@ -42,12 +50,19 @@ class PosterPainter extends CustomPainter {
   /// علامة "صُمّم برَمز" الصغيرة (للنسخة المجانية).
   final bool watermark;
 
+  /// معاينة قالب برو للمجاني: علامة "رَمز برو" مكررة، والرمز ما بينقرا
+  /// من لقطة شاشة.
+  final bool guard;
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    paintPoster(canvas, size, template, item, options,
-        logo: logo, codeLogo: codeLogo, watermark: watermark);
+    withScrambledQr(
+        guard,
+        () => paintPoster(canvas, size, template, item, options,
+            logo: logo, codeLogo: codeLogo, watermark: watermark));
+    if (guard) paintProTiles(canvas, size);
     canvas.restore();
   }
 
@@ -58,7 +73,9 @@ class PosterPainter extends CustomPainter {
       old.options != options ||
       old.logo != logo ||
       old.codeLogo != codeLogo ||
-      old.watermark != watermark;
+      old.watermark != watermark ||
+      old.guard != guard ||
+      old._brand != _brand;
 }
 
 /// يصدّر البوستر كصورة PNG بالمقاس الكامل (A4 = 2480×3508، ستوري = 1080×1920،
@@ -120,10 +137,10 @@ void paintPoster(
 /// علامة صغيرة بالزاوية: "صُمّم برَمز".
 void paintWatermark(Canvas canvas, Size size) {
   final w = size.width;
-  final fs = math.max(9.0, w * 0.026);
+  final fs = math.max(9.0, w * (isEn ? 0.021 : 0.026));
   final tp = TextPainter(
     text: TextSpan(
-      text: 'صُمّم برَمز',
+      text: tr('صُمّم برَمز', 'Made with Ramz'),
       style: TextStyle(
         fontFamily: kHandFont,
         fontSize: fs,
@@ -281,6 +298,30 @@ void _paintScene(
       _ideaPopup(x);
     case PosterScene.ideaHypno:
       _ideaHypno(x);
+    case PosterScene.bizMenu:
+      _bizMenu(x);
+    case PosterScene.bizCard:
+      _bizCard(x);
+    case PosterScene.bizWifi:
+      _bizWifi(x);
+    case PosterScene.bizReview:
+      _bizReview(x);
+    case PosterScene.bizSocial:
+      _bizSocial(x);
+    case PosterScene.bizLinks:
+      _bizLinks(x);
+    case PosterScene.bizInvite:
+      _bizInvite(x);
+    case PosterScene.bizPay:
+      _bizPay(x);
+    case PosterScene.bizSale:
+      _bizSale(x);
+    case PosterScene.bizTicket:
+      _bizTicket(x);
+    case PosterScene.bizChips:
+      _bizChips(x);
+    case PosterScene.bizListing:
+      _bizChips(x, band: true);
   }
 }
 
@@ -288,7 +329,7 @@ void _paintScene(
 
 class _Ctx {
   _Ctx(this.c, this.size, this.t, this.item, this.o, this.logo, this.codeLogo)
-      : pal = t.palettes[o.palette.clamp(0, t.palettes.length - 1)],
+      : pal = t.paletteAt(o.palette),
         u = size.width / 100,
         rnd = math.Random(_seed(t.id));
 
@@ -325,6 +366,10 @@ class _Ctx {
 
   DoodleInk get ink => pal.doodleInk;
 
+  /// لون نص واضح فوق لون المميز.
+  Color get onAccent =>
+      pal.accent.computeLuminance() > 0.45 ? const Color(0xFF15171A) : Colors.white;
+
   /// لون حد الرسومات العامة (السهم، النجوم...).
   Color get decoLine => pal.isDark ? pal.text : pal.ink;
 
@@ -355,6 +400,11 @@ class _Ctx {
           }
         }
       case PosterCategory.ideas:
+      case PosterCategory.business:
+      case PosterCategory.work:
+      case PosterCategory.property:
+      case PosterCategory.events:
+      case PosterCategory.community:
         break;
       case PosterCategory.curiosity:
         // شبكة نقاط خفيفة.
@@ -546,7 +596,7 @@ class _Ctx {
     if (dots) style = style.copyWith(shape: QrShape.dot, eyeShape: EyeShape.circle);
     final m = QrMatrix.forStyle(item.data, style);
     if (m == null) {
-      text('النص طويل جدًا', plate.deflate(plate.width * 0.1),
+      text(tr('النص طويل جدًا', 'Text is too long'), plate.deflate(plate.width * 0.1),
           maxSize: plate.width * 0.08, color: const Color(0xFF111418));
       return;
     }

@@ -1405,7 +1405,7 @@ void _charWhisper(_Ctx x) {
   final hand2 = Offset(box.left + bw * 0.02, box.top + bh * 0.66);
   t.tube(_armPath(bean.shoulderL, hand2, bend: -0.5), bean.armW, x.pal.charFill);
   _mitten(t, hand2, bean.handR * 0.9, x.pal.charFill);
-  x.text('ش ش ش…', Rect.fromLTWH(box.left, box.top - 9 * u, bw, 7 * u),
+  x.text(hasArabic(x.o.caption) || x.o.caption.trim().isEmpty ? 'ش ش ش…' : 'Shhh…', Rect.fromLTWH(box.left, box.top - 9 * u, bw, 7 * u),
       maxSize: 4.5 * u, maxLines: 1, color: x.pal.text.withValues(alpha: .7));
 }
 

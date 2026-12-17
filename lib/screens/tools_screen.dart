@@ -1,21 +1,35 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 import '../data/link_check.dart';
+import '../data/pro.dart';
 import '../data/qr_item.dart';
 import '../data/settings.dart';
 import '../l10n.dart';
+import '../native/launch_actions.dart';
+import '../native/watch_sync.dart';
 import '../theme.dart';
+import '../widgets/code_widget_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_sheet.dart';
 import '../widgets/link_guard.dart';
 import 'attendance_screen.dart';
+import 'brand_kit_screen.dart';
 import 'bulk_create_screen.dart';
 import 'create_screen.dart';
 import 'history_screen.dart';
+import 'art_qr_screen.dart';
+import 'inventory_screen.dart';
+import 'loyalty_screen.dart';
+import 'nfc_write_screen.dart';
+import 'price_labels_screen.dart';
+import 'ocr_screen.dart';
+import 'watch_codes_screen.dart';
 import 'nav.dart';
 import 'paywall_screen.dart';
+import 'design_editor_screen.dart';
 import 'poster_studio_screen.dart';
 import 'qr_info_screen.dart';
 import 'scan_screen.dart';
@@ -79,6 +93,13 @@ class ToolsScreen extends StatelessWidget {
           ),
           SliverPadding(
             padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+            sliver: SliverToBoxAdapter(
+              child: _ScratchCard(
+                  onTap: () => _push(context, DesignEditorScreen())),
+            ),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
             sliver: SliverToBoxAdapter(child: ProCard()),
           ),
           _section(tr('المسح', 'Scanning'), [
@@ -113,7 +134,7 @@ class ToolsScreen extends StatelessWidget {
             _Tool(
               icon: Icons.graphic_eq_rounded,
               color: Color(0xFFB06AE0),
-              title: tr('صوت واهتزاز', 'Sound and vibration'),
+              title: tr('صوت واهتزاز', 'Beep & vibrate'),
               subtitle: tr('لما يلاقي رمز', 'When a code is found'),
               trailing: _Pill(on: s.sound || s.vibrate),
               onTap: () => showSettingsSheet(context),
@@ -152,6 +173,7 @@ class ToolsScreen extends StatelessWidget {
               QrType.whatsapp,
               QrType.sms,
               QrType.event,
+              QrType.links,
               QrType.social,
               QrType.wifi,
               QrType.contact,
@@ -164,6 +186,94 @@ class ToolsScreen extends StatelessWidget {
                 subtitle: _typeHint(t),
                 onTap: () => _push(context, CreateScreen(startType: t)),
               ),
+          ]),
+          _section(tr('أدوات ذكية', 'Smart tools'), [
+            _Tool(
+              icon: Icons.palette_outlined,
+              color: Color(0xFFE0607E),
+              title: tr('الرمز الفني', 'Artistic QR'),
+              subtitle: tr('رمزك جوا صورتك أو لوجوك، وبينمسح',
+                  'Your code inside a photo or logo, still scannable'),
+              trailing: _ProTag(),
+              onTap: () => _push(context, const ArtQrScreen()),
+            ),
+            _Tool(
+              icon: Icons.nfc_rounded,
+              color: Color(0xFF3FB5C8),
+              title: tr('ستيكر NFC', 'NFC sticker'),
+              subtitle: tr('قرّب الجوال وبيفتح، بدون مسح',
+                  'Tap a phone to open it, no scanning'),
+              trailing: _ProTag(),
+              onTap: () => _push(context, const NfcWriteScreen()),
+            ),
+            _Tool(
+              icon: Icons.document_scanner_outlined,
+              color: Color(0xFF8C7CF0),
+              title: tr('نسخ النص من صورة', 'Text from photo'),
+              subtitle: defaultTargetPlatform == TargetPlatform.android
+                  ? tr('إنجليزي وأرقام، بدون نت', 'English and numbers, offline')
+                  : tr('عربي وإنجليزي، بدون نت', 'Arabic and English, offline'),
+              trailing: _ProTag(),
+              onTap: () => _push(context, const OcrScreen()),
+            ),
+            if (WatchSync.platformSupported)
+              _Tool(
+                icon: Icons.watch_outlined,
+                color: Color(0xFF3FAE6A),
+                title: tr('رموزك عالساعة', 'Codes on watch'),
+                subtitle: tr('Apple Watch، بدون الجوال',
+                    'Apple Watch, no phone needed'),
+                trailing: _ProTag(),
+                onTap: () => _push(context, const WatchCodesScreen()),
+              ),
+          ]),
+          _section(tr('للشغل والمحلات', 'For business'), [
+            _Tool(
+              icon: Icons.workspace_premium_outlined,
+              color: Color(0xFFB06AE0),
+              title: tr('هوية علامتك', 'Brand kit'),
+              subtitle: tr('لوجو وألوان وخط، بتنحط عكل تصميم',
+                  'Logo, colors and font on every design'),
+              trailing: _ProTag(),
+              onTap: () => _push(context, const BrandKitScreen()),
+            ),
+            _Tool(
+              icon: Icons.inventory_2_outlined,
+              color: Color(0xFFF2A93B),
+              title: tr('الجرد', 'Stock count'),
+              subtitle: tr('امسح البضاعة وعدّها، وصدّرها إكسل',
+                  'Scan, count and export to Excel'),
+              trailing: _ProTag(),
+              onTap: () => _push(context, const InventoryScreen()),
+            ),
+            _Tool(
+              icon: Icons.sell_outlined,
+              color: Color(0xFF5B8DEF),
+              title: tr('ورقة ستيكرات', 'Sticker sheet'),
+              subtitle: tr('رموز مرقّمة كثير بصفحة A4',
+                  'Many numbered codes on one A4 page'),
+              trailing: _ProTag(),
+              onTap: () =>
+                  _push(context, const BulkCreateScreen(stickers: true)),
+            ),
+            _Tool(
+              icon: Icons.loyalty_outlined,
+              color: Color(0xFFE5534B),
+              title: tr('بطاقة ولاء', 'Loyalty card'),
+              subtitle: tr('ختم مع كل شراء، وهدية بالآخر',
+                  'A stamp with every purchase, a reward at the end'),
+              trailing: _ProTag(),
+              onTap: () => _push(context, const LoyaltyScreen()),
+            ),
+            _Tool(
+              icon: Icons.local_offer_outlined,
+              color: Color(0xFF2FB35A),
+              title: tr('ملصقات الأسعار', 'Price labels'),
+              subtitle: tr('باركود EAN-13 واسم وسعر، على ورق A4',
+                  'EAN-13 barcode, name and price, on A4 sheets'),
+              trailing: _ProTag(),
+              onTap: () => _push(context, const PriceLabelsScreen()),
+            ),
           ]),
           _section(tr('للفعاليات والمشاريع', 'Events & projects'), [
             _Tool(
@@ -217,6 +327,15 @@ class ToolsScreen extends StatelessWidget {
           ]),
           _section(tr('الوصول السريع', 'Quick access'), [
             _Tool(
+              icon: Icons.qr_code_2_rounded,
+              color: Color(0xFFB06AE0),
+              title: tr('رمزك عالشاشة الرئيسية', 'Your code on home screen'),
+              subtitle: tr('المنيو أو الواي فاي جاهز للمسح دايمًا',
+                  'Menu or Wi-Fi always ready to scan'),
+              trailing: _ProTag(),
+              onTap: () => pickCodeForWidget(context),
+            ),
+            _Tool(
               icon: Icons.widgets_outlined,
               color: Color(0xFF29B6A6),
               title: tr('ويدجت المسح', 'Scan widget'),
@@ -250,7 +369,10 @@ class ToolsScreen extends StatelessWidget {
               color: Color(0xFF5B8DEF),
               title: isEn ? 'العربية' : 'English',
               subtitle: tr('غيّر لغة التطبيق', 'Change app language'),
-              onTap: () => s.setLanguage(isEn ? 'ar' : 'en'),
+              onTap: () async {
+                await s.setLanguage(isEn ? 'ar' : 'en');
+                await LaunchActions.refreshTitles();
+              },
             ),
           ]),
           _section(tr('عن رَمز', 'About Ramz'), [
@@ -280,6 +402,7 @@ class ToolsScreen extends StatelessWidget {
         QrType.sms => Color(0xFF5B8DEF),
         QrType.event => Color(0xFFE5654B),
         QrType.social => Color(0xFFB06AE0),
+        QrType.links => Color(0xFF7C5CFF),
         QrType.wifi => Color(0xFF29B6A6),
         QrType.contact => Color(0xFFF2A93B),
         QrType.secret => Color(0xFF8C7CF0),
@@ -293,6 +416,7 @@ class ToolsScreen extends StatelessWidget {
         QrType.event =>
           tr('موعد بينضاف للتقويم', 'An event for the calendar'),
         QrType.social => tr('حساباتك بضغطة', 'Your accounts in one scan'),
+        QrType.links => tr('كل حساباتك برمز واحد', 'All your accounts in one code'),
         QrType.wifi =>
           tr('الضيوف بيتصلوا بدون كلمة سر', 'Guests join without typing'),
         QrType.contact => tr('رقمك بيتحفظ فورًا', 'Saves your number'),
@@ -496,6 +620,74 @@ class _StudioHero extends StatelessWidget {
   }
 }
 
+/// بطاقة "صمّم من الصفر" (برو، والمجاني بيجرّب).
+class _ScratchCard extends StatelessWidget {
+  final VoidCallback onTap;
+  const _ScratchCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tap(
+      onTap: onTap,
+      semanticLabel: tr('تصميم من الصفر', 'Design from scratch'),
+      child: Container(
+        padding: EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.s1,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFB57BFF), Color(0xFFFF5C8A)],
+                ),
+              ),
+              child: Icon(Icons.draw_outlined, size: 26, color: Colors.white),
+            ),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(tr('تصميم من الصفر', 'Design from scratch'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.tx)),
+                      ),
+                      SizedBox(width: 8),
+                      ProBadge(small: true),
+                    ],
+                  ),
+                  SizedBox(height: 3),
+                  Text(
+                      tr('لوحة فاضية: رمزك ونصوص وأشكال وصور، رتّبها زي ما بدك',
+                          'A blank canvas: your code, text, shapes and photos'),
+                      maxLines: 2,
+                      style: TextStyle(fontSize: 12.5, height: 1.4, color: AppColors.mut)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Tool extends StatelessWidget {
   final IconData icon;
   final Color color;
@@ -685,4 +877,16 @@ class _LinkCheckerState extends State<_LinkChecker> {
       ),
     );
   }
+}
+
+
+class _ProTag extends StatelessWidget {
+  const _ProTag();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Pro.instance,
+        builder: (context, _) =>
+            Pro.instance.isPro ? SizedBox.shrink() : ProBadge(small: true),
+      );
 }
