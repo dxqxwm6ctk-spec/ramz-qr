@@ -4,7 +4,9 @@
 ما بيعدّل ولا بيحذف إشي موجود: أي منتج موجود بنفس المعرّف بيتخطّاه.
 الاستعمال: asc_products.py KEY_ID ISSUER_ID KEY_PATH BUNDLE_ID (--create)
 """
+import hashlib
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -216,5 +218,53 @@ def main():
     print('\nDone. Each product still needs a review screenshot in App Store Connect.')
 
 
+def upload_screenshot(api, typ, rel_name, rel_type, owner_id, path):
+    data = open(path, 'rb').read()
+    shot = api.post(typ, {'fileName': os.path.basename(path), 'fileSize': len(data)},
+                    {rel_name: ref(rel_type, owner_id)})
+    for op in shot['attributes']['uploadOperations']:
+        chunk = data[op['offset']:op['offset'] + op['length']]
+        req = urllib.request.Request(op['url'], data=chunk, method=op['method'])
+        for h in op.get('requestHeaders') or []:
+            req.add_header(h['name'], h['value'])
+        urllib.request.urlopen(req).read()
+    api.call('PATCH', f'/v1/{typ}/{shot["id"]}', {'data': {
+        'type': typ, 'id': shot['id'],
+        'attributes': {'uploaded': True,
+                       'sourceFileChecksum': hashlib.md5(data).hexdigest()}}})
+
+
+def screenshots(path):
+    key_id, issuer, key_path, bundle = sys.argv[1:5]
+    api = Api(key_id, issuer, key_path)
+    app = api.get_all('/v1/apps?filter[bundleId]=' + urllib.parse.quote(bundle))[0]['id']
+    for g in api.get_all(f'/v1/apps/{app}/subscriptionGroups?limit=50'):
+        for sub in api.get_all(f'/v1/subscriptionGroups/{g["id"]}/subscriptions?limit=50'):
+            pid = sub['attributes']['productId']
+            if not pid.startswith('com.alhasan.ramz.pro.'):
+                continue
+            have = api.call('GET', f'/v1/subscriptions/{sub["id"]}/appStoreReviewScreenshot')
+            if have.get('data'):
+                print('Already has a screenshot:', pid)
+                continue
+            upload_screenshot(api, 'subscriptionAppStoreReviewScreenshots',
+                              'subscription', 'subscriptions', sub['id'], path)
+            print('Uploaded screenshot:', pid)
+    for iap in api.get_all(f'/v1/apps/{app}/inAppPurchasesV2?limit=200'):
+        pid = iap['attributes']['productId']
+        if not pid.startswith('com.alhasan.ramz.pro.'):
+            continue
+        have = api.call('GET', f'/v2/inAppPurchases/{iap["id"]}/appStoreReviewScreenshot')
+        if have.get('data'):
+            print('Already has a screenshot:', pid)
+            continue
+        upload_screenshot(api, 'inAppPurchaseAppStoreReviewScreenshots',
+                          'inAppPurchaseV2', 'inAppPurchases', iap['id'], path)
+        print('Uploaded screenshot:', pid)
+
+
 if __name__ == '__main__':
-    main()
+    if '--screenshots' in sys.argv:
+        screenshots(sys.argv[sys.argv.index('--screenshots') + 1])
+    else:
+        main()

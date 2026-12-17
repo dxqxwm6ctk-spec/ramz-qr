@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- أيقونة الاختصار بتنطلب بالاسم من Dart (quick_actions)، فلازم ما تنحذف وقت تصغير الموارد. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/shortcut_scan" />

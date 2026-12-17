@@ -4,10 +4,12 @@
 <dict>
 	<key>NSCameraUsageDescription</key>
 	<string>يستخدم رَمز الكاميرا لمسح رموز QR.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>رَمز بيستخدم بصمة الوجه عشان يفتح السجل المقفول.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>يحفظ رَمز صورة الرمز في الصور.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>يحتاج رَمز إذن الصور حتى يحفظ صورة الرمز فيها.</string>
+	<string>يحتاج رَمز إذن الصور حتى يحفظ صورة الرمز فيها، وحتى تختار منها صورة يقرأ منها الرمز أو صورة تضيفها كشعار للرمز.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>https</string>
@@ -27,6 +29,11 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ar</string>
+		<string>en</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>ramz_qr</string>
 	<key>CFBundlePackageType</key>
@@ -35,6 +42,21 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>com.alhasan.ramz</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>ramz</string>
+			</array>
+		</dict>
+	</array>
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>

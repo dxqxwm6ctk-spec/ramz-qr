@@ -1,0 +1,6 @@
+// إعدادات ويدجت المسح (ScanWidget).
+// بناخد رقم النسخة ورقم البناء من نفس ملف فلاتر اللي بياخد منه التطبيق (Runner)،
+// عشان يطلعوا متطابقين دايمًا: App Store برفض الإضافة إذا نسختها غير نسخة التطبيق.
+// ما بنضمّن Debug.xcconfig/Release.xcconfig عشان لو انضاف CocoaPods لاحقًا ما تنسحب
+// إعدادات Pods-Runner على الإضافة.
+#include "../Flutter/Generated.xcconfig"

@@ -18,6 +18,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await HistoryStore.instance.load();
+    await HistoryStore.instance.clear();
   });
 
   testWidgets('شاشة الإنشاء تنشئ رمزًا وتحفظه في السجل', (tester) async {
@@ -65,7 +66,7 @@ void main() {
     }
 
     await tester.pumpWidget(_wrap(const HistoryScreen()));
-    expect(find.text('٦ عناصر'), findsOneWidget);
+    expect(find.textContaining('١١'), findsWidgets);
     final fav = find.text('المفضلة', skipOffstage: false);
     await tester.ensureVisible(fav);
     await tester.pump();

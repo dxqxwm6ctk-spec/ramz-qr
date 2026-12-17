@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../theme.dart';
 
 /// زر يصغر قليلًا عند الضغط (مثل .tap في التصميم).
@@ -41,7 +42,7 @@ class _TapState extends State<Tap> {
         onLongPress: widget.onLongPress,
         child: AnimatedScale(
           scale: _down ? 0.96 : 1,
-          duration: const Duration(milliseconds: 120),
+          duration: Duration(milliseconds: 120),
           child: widget.child,
         ),
       ),
@@ -107,7 +108,7 @@ class PrimaryButton extends StatelessWidget {
       semanticLabel: label,
       child: Container(
         height: 58,
-        padding: const EdgeInsets.symmetric(horizontal: 22),
+        padding: EdgeInsets.symmetric(horizontal: 22),
         decoration: BoxDecoration(
           color: onTap == null
               ? AppColors.lime.withValues(alpha: .5)
@@ -117,7 +118,7 @@ class PrimaryButton extends StatelessWidget {
             BoxShadow(
               color: AppColors.lime.withValues(alpha: .35),
               blurRadius: 28,
-              offset: const Offset(0, 10),
+              offset: Offset(0, 10),
               spreadRadius: -14,
             ),
           ],
@@ -127,18 +128,22 @@ class PrimaryButton extends StatelessWidget {
           children: [
             if (iconFirst && iconW != null) ...[
               iconW,
-              const SizedBox(width: 10)
+              SizedBox(width: 10)
             ],
-            Text(
-              label,
-              style: const TextStyle(
-                color: AppColors.onLime,
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.onLime,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             if (!iconFirst && iconW != null) ...[
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               iconW
             ],
           ],
@@ -186,7 +191,7 @@ class RamzLogo extends StatelessWidget {
                 BoxShadow(
                   color: AppColors.lime.withValues(alpha: .45),
                   blurRadius: 18,
-                  offset: const Offset(0, 6),
+                  offset: Offset(0, 6),
                   spreadRadius: -8,
                 ),
               ]
@@ -218,7 +223,7 @@ class SmallChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 24,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      padding: EdgeInsets.symmetric(horizontal: 10),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: lime ? AppColors.limeSoft : AppColors.s3,
@@ -251,11 +256,11 @@ class SectionLabel extends StatelessWidget {
           if (bold != null)
             TextSpan(
               text: ' · $bold',
-              style: const TextStyle(color: AppColors.tx2),
+              style: TextStyle(color: AppColors.tx2),
             ),
         ],
       ),
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w500,
         color: AppColors.mut,
@@ -278,17 +283,17 @@ InputDecoration fieldDecoration(
   return InputDecoration(
     hintText: hint,
     hintTextDirection: hintDir,
-    hintStyle: const TextStyle(color: AppColors.dim),
+    hintStyle: TextStyle(color: AppColors.dim),
     filled: true,
     fillColor: AppColors.s1,
     isDense: true,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     prefixIcon: prefix,
     enabledBorder: b(AppColors.line2),
     focusedBorder: b(AppColors.lime, 1.5),
     errorBorder: b(AppColors.danger),
     focusedErrorBorder: b(AppColors.danger, 1.5),
-    errorStyle: const TextStyle(color: AppColors.danger),
+    errorStyle: TextStyle(color: AppColors.danger),
   );
 }
 
@@ -296,7 +301,7 @@ void showToast(BuildContext context, String msg) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
-        SnackBar(content: Text(msg), duration: const Duration(seconds: 2)));
+        SnackBar(content: Text(msg), duration: Duration(seconds: 2)));
 }
 
 /// "اليوم" / "أمس" / تاريخ.
@@ -305,8 +310,8 @@ String dayLabel(DateTime d) {
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(d.year, d.month, d.day);
   final diff = today.difference(day).inDays;
-  if (diff == 0) return 'اليوم';
-  if (diff == 1) return 'أمس';
+  if (diff == 0) return tr('اليوم', 'Today');
+  if (diff == 1) return tr('أمس', 'Yesterday');
   return arDigits('${d.day}/${d.month}/${d.year}');
 }
 
@@ -314,5 +319,5 @@ String dayLabel(DateTime d) {
 String timeLabel(DateTime d) {
   final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
   final m = d.minute.toString().padLeft(2, '0');
-  return arDigits('$h:$m ${d.hour < 12 ? 'ص' : 'م'}');
+  return arDigits('$h:$m ${d.hour < 12 ? tr('ص', 'AM') : tr('م', 'PM')}');
 }

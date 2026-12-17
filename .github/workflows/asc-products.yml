@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       create:
-        description: 'Type CREATE to really create the products. Anything else is a dry run.'
+        description: 'Type CREATE to create the products, or SCREENSHOTS to upload the review screenshot. Anything else is a dry run.'
         required: false
         default: ''
 
@@ -30,5 +30,6 @@ jobs:
           printf '%s\n' "$PRIVATE_KEY" | sed 's/\\n/\n/g' | tr -d '\r' > "$KEY_PATH"
           FLAG=""
           if [ "$CREATE" = "CREATE" ]; then FLAG="--create"; fi
+          if [ "$CREATE" = "SCREENSHOTS" ]; then FLAG="--screenshots .github/assets/paywall-review.png"; fi
           python3 .github/scripts/asc_products.py "$KEY_ID" "$ISSUER_ID" "$KEY_PATH" com.alhasan.ramz $FLAG
           rm -f "$KEY_PATH"
