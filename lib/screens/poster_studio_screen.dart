@@ -961,7 +961,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
             flex: 3,
             child: _ActionButton(
               label: _locked(_t)
-                  ? tr('افتحه واحفظه', 'Unlock to save')
+                  ? tr('افتحه واحفظه', 'Unlock')
                   : tr('حفظ بالصور', 'Save to Photos'),
               icon: _locked(_t) ? Icons.lock_open_rounded : Icons.download_rounded,
               primary: true,

@@ -114,7 +114,7 @@ class ToolsScreen extends StatelessWidget {
             _Tool(
               icon: Icons.graphic_eq_rounded,
               color: Color(0xFFB06AE0),
-              title: tr('صوت واهتزاز', 'Sound and vibration'),
+              title: tr('صوت واهتزاز', 'Beep & vibrate'),
               subtitle: tr('لما يلاقي رمز', 'When a code is found'),
               trailing: _Pill(on: s.sound || s.vibrate),
               onTap: () => showSettingsSheet(context),

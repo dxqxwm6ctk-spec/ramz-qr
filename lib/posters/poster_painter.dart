@@ -124,7 +124,7 @@ void paintPoster(
 /// علامة صغيرة بالزاوية: "صُمّم برَمز".
 void paintWatermark(Canvas canvas, Size size) {
   final w = size.width;
-  final fs = math.max(9.0, w * 0.026);
+  final fs = math.max(9.0, w * (isEn ? 0.021 : 0.026));
   final tp = TextPainter(
     text: TextSpan(
       text: tr('صُمّم برَمز', 'Made with Ramz'),

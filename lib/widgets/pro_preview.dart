@@ -30,8 +30,8 @@ QrItem previewItem() {
 
 /// تصميم برو للمقارنة: ذهبي فاخر مع أيقونة بالنص.
 QrStyle proSampleStyle(QrItem item) {
-  final gold = QrDesign.all.firstWhere((d) => d.id == 'gold',
-      orElse: () => QrDesign.all.first);
+  final gold = QrDesign.all
+      .firstWhere((d) => d.id == 'gold', orElse: () => QrDesign.all.first);
   final icon = switch (item.type) {
     QrType.wifi => Icons.wifi_rounded,
     QrType.payment => Icons.payments_rounded,
@@ -89,8 +89,10 @@ class ProCompare extends StatelessWidget {
     final free = item.copyWith(style: item.style.withoutPro());
     final pro = item.copyWith(
         style: item.style.usesPro ? item.style : proSampleStyle(item));
-    final freeT = templateById(item.type == QrType.wifi ? 'biz_wifi' : 'char_peace')!;
-    final proT = templateById(item.type == QrType.wifi ? 'biz_menu' : 'biz_menu')!;
+    final freeT =
+        templateById(item.type == QrType.wifi ? 'biz_wifi' : 'char_peace')!;
+    final proT =
+        templateById(item.type == QrType.wifi ? 'biz_menu' : 'biz_menu')!;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(
         tr('نفس رمزك، شوف الفرق', 'Same code, see the difference'),
@@ -234,26 +236,37 @@ class ProTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final freeTemplates = kPosterTemplates
-        .where((t) =>
-            !_proCategory(t.category) || kFreeTemplateIds.contains(t.id))
+        .where(
+            (t) => !_proCategory(t.category) || kFreeTemplateIds.contains(t.id))
         .length;
     final allTemplates = kPosterTemplates.length;
     final rows = <(String, String, String)>[
       (tr('مسح وإنشاء الرموز', 'Scan and create codes'), '✓', '✓'),
-      (tr('درع الاحتيال والرسالة السرية', 'Fraud shield and secret message'), '✓', '✓'),
+      (
+        tr('درع الاحتيال والرسالة السرية', 'Fraud shield and secret message'),
+        '✓',
+        '✓'
+      ),
       (
         tr('قوالب البوسترات', 'Poster templates'),
         tr(arDigits('$freeTemplates'), '$freeTemplates'),
         tr(arDigits('$allTemplates'), '$allTemplates'),
       ),
-      (tr('قوالب احترافية للمحلات', 'Business templates'), tr('٢', '2'), tr('كلها', 'All')),
+      (
+        tr('قوالب احترافية للمحلات', 'Business templates'),
+        tr('٢', '2'),
+        tr('كلها', 'All')
+      ),
       (tr('شعار بنص الرمز', 'Logo inside the code'), '–', '✓'),
       (tr('ألوان وتدرّجات وأشكال', 'Colours, gradients, shapes'), '–', '✓'),
       (tr('بدون علامة رَمز', 'No Ramz mark'), '–', '✓'),
       (tr('طباعة A4 وPDF', 'A4 print and PDF'), '–', '✓'),
       (tr('إنشاء بالجملة', 'Bulk create'), '–', '✓'),
-      (tr('المجلدات', 'Folders'), tr(arDigits('$kFreeFolders'), '$kFreeFolders'),
-          tr('بلا حد', 'Unlimited')),
+      (
+        tr('المجلدات', 'Folders'),
+        tr(arDigits('$kFreeFolders'), '$kFreeFolders'),
+        tr('بلا حد', 'Unlimited')
+      ),
       (tr('قفل السجل والنسخ الاحتياطي', 'History lock and backups'), '–', '✓'),
     ];
     TextStyle head(bool pro) => TextStyle(
@@ -262,14 +275,20 @@ class ProTable extends StatelessWidget {
         color: pro ? AppColors.onLime : AppColors.tx2);
     Widget cell(String s, {bool pro = false}) => SizedBox(
           width: 62,
-          child: Text(s,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: s == '✓' ? 16 : 13,
-                  fontWeight: pro ? FontWeight.w700 : FontWeight.w500,
-                  color: s == '–'
-                      ? AppColors.mut
-                      : (pro ? AppColors.lime : AppColors.tx2))),
+          child: s == '✓'
+              ? Icon(Icons.check_rounded,
+                  size: 20, color: pro ? AppColors.lime : AppColors.tx2)
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(s,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: pro ? FontWeight.w700 : FontWeight.w500,
+                          color: s == '–'
+                              ? AppColors.mut
+                              : (pro ? AppColors.lime : AppColors.tx2)))),
         );
     return Container(
       decoration: BoxDecoration(
