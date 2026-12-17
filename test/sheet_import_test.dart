@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -148,5 +149,26 @@ void main() {
         expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
       }
     });
+  });
+
+  testWidgets('ورقة ستيكرات مرقّمة', (tester) async {
+    final codes = [
+      for (var i = 1; i <= 70; i++)
+        SheetCode('INV-${'$i'.padLeft(3, '0')}',
+            label: 'INV-${'$i'.padLeft(3, '0')}', number: i),
+    ];
+    await tester.runAsync(() async {
+      for (final g in SheetGrid.stickers) {
+        expect(g.sticker, isTrue);
+        final pdf = await buildQrSheetPdf(codes,
+            grid: g, showNumber: true, title: 'ستيكرات', kit: PdfTextKit(scale: 3));
+        expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
+        const out = String.fromEnvironment('STICKER_SAMPLES');
+        if (out.isNotEmpty) File('$out/${g.name}.pdf').writeAsBytesSync(pdf);
+      }
+    });
+    for (final g in SheetGrid.sheets) {
+      expect(g.sticker, isFalse);
+    }
   });
 }

@@ -197,6 +197,16 @@ class ToolsScreen extends StatelessWidget {
               trailing: _ProTag(),
               onTap: () => _push(context, const InventoryScreen()),
             ),
+            _Tool(
+              icon: Icons.sell_outlined,
+              color: Color(0xFF5B8DEF),
+              title: tr('ورقة ستيكرات', 'Sticker sheet'),
+              subtitle: tr('رموز مرقّمة كثير بصفحة A4',
+                  'Many numbered codes on one A4 page'),
+              trailing: _ProTag(),
+              onTap: () =>
+                  _push(context, const BulkCreateScreen(stickers: true)),
+            ),
           ]),
           _section(tr('للفعاليات والمشاريع', 'Events & projects'), [
             _Tool(

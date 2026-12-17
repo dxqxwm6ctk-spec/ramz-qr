@@ -19,7 +19,10 @@ const kMaxBulkCodes = 500;
 /// إنشاء بالجملة: جدول (إكسل أو CSV أو قائمة ملصوقة) → ورقة PDF فيها
 /// رمز لكل سطر، جاهزة للطباعة والقص.
 class BulkCreateScreen extends StatefulWidget {
-  const BulkCreateScreen({super.key});
+  const BulkCreateScreen({super.key, this.stickers = false});
+
+  /// يفتح على ورقة ستيكرات مرقّمة.
+  final bool stickers;
 
   @override
   State<BulkCreateScreen> createState() => _BulkCreateScreenState();
@@ -29,7 +32,11 @@ class _BulkCreateScreenState extends State<BulkCreateScreen> {
   SheetTable? _table;
   String? _fileName;
   bool _paste = false;
+  bool _seq = false;
   final _pasteCtl = TextEditingController();
+  final _seqPrefix = TextEditingController();
+  final _seqStart = TextEditingController(text: '1');
+  final _seqCount = TextEditingController(text: '40');
   final _titleCtl = TextEditingController();
   Timer? _pasteTimer;
 
@@ -52,8 +59,51 @@ class _BulkCreateScreenState extends State<BulkCreateScreen> {
   String _pdfKey = '';
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.stickers) {
+      _grid = SheetGrid.s4x10;
+      _showNumber = true;
+      _seq = true;
+      _seqPrefix.text = tr('صنف-', 'ITEM-');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _buildSeq();
+      });
+    }
+  }
+
+  /// أرقام متسلسلة: البادئة + الرقم (بأصفار قدّامه حتى يترتبوا).
+  void _buildSeq() {
+    final start =
+        int.tryParse(westernDigits(_seqStart.text.trim())) ?? 1;
+    final count = (int.tryParse(westernDigits(_seqCount.text.trim())) ?? 0)
+        .clamp(0, kMaxBulkCodes);
+    final width = '${start + count - 1}'.length.clamp(3, 9);
+    final prefix = _seqPrefix.text.trim();
+    final rows = [
+      for (var i = 0; i < count; i++)
+        () {
+          final code = '$prefix${'${start + i}'.padLeft(width, '0')}';
+          return [code, code];
+        }(),
+    ];
+    _table = rows.isEmpty ? null : SheetTable(rows);
+    _fileName = null;
+    _header = false;
+    _contentCol = 0;
+    _labelCol = 1;
+    if (_titleCtl.text.trim().isEmpty && widget.stickers) {
+      _titleCtl.text = tr('ستيكرات', 'Stickers');
+    }
+    _recompute();
+  }
+
+  @override
   void dispose() {
     _pasteTimer?.cancel();
+    _seqPrefix.dispose();
+    _seqStart.dispose();
+    _seqCount.dispose();
     _pasteCtl.dispose();
     _titleCtl.dispose();
     super.dispose();
@@ -145,6 +195,7 @@ class _BulkCreateScreenState extends State<BulkCreateScreen> {
     if (picked == null || !mounted) return;
     _pasteTimer?.cancel();
     _paste = false;
+    _seq = false;
     _setTable(picked.table, fileName: picked.name);
     if (_titleCtl.text.trim().isEmpty) {
       final base = picked.name.replaceAll(RegExp(r'\.[^.]+$'), '');
@@ -249,9 +300,14 @@ class _BulkCreateScreenState extends State<BulkCreateScreen> {
         child: Column(
           children: [
             ScreenHeader(
-              title: tr('إنشاء بالجملة', 'Bulk create'),
-              subtitle: tr('رمز لكل سطر بجدولك، بورقة وحدة للطباعة',
-                  'One code per row, on a print-ready sheet'),
+              title: widget.stickers
+                  ? tr('ورقة ستيكرات', 'Sticker sheet')
+                  : tr('إنشاء بالجملة', 'Bulk create'),
+              subtitle: widget.stickers
+                  ? tr('رموز مرقّمة على ورق A4، جاهزة للصق',
+                      'Numbered codes on A4, ready to stick')
+                  : tr('رمز لكل سطر بجدولك، بورقة وحدة للطباعة',
+                      'One code per row, on a print-ready sheet'),
               busy: _busy,
             ),
             Expanded(
@@ -259,10 +315,10 @@ class _BulkCreateScreenState extends State<BulkCreateScreen> {
                 padding: EdgeInsets.only(top: 6, bottom: 16),
                 children: [
                   _source(),
-                  if (_table == null)
+                  if (_table == null && !_seq)
                     _howTo()
-                  else ...[
-                    _columns(),
+                  else if (_table != null) ...[
+                    if (!_seq) _columns(),
                     _layout(pages),
                   ],
                 ],
@@ -293,12 +349,74 @@ class _BulkCreateScreenState extends State<BulkCreateScreen> {
                 selected: _paste,
                 onTap: () {
                   if (_paste) return;
-                  setState(() => _paste = true);
+                  setState(() {
+                    _paste = true;
+                    _seq = false;
+                  });
                   _fileName = null;
                   _setTable(null);
                 },
               ),
+              PickChip(
+                label: tr('أرقام متسلسلة', 'Numbered sequence'),
+                icon: Icons.format_list_numbered_rounded,
+                selected: _seq,
+                onTap: () {
+                  if (_seq) return;
+                  setState(() {
+                    _seq = true;
+                    _paste = false;
+                    _showNumber = true;
+                  });
+                  _buildSeq();
+                },
+              ),
             ]),
+            if (_seq) ...[
+              SizedBox(height: 12),
+              TextField(
+                controller: _seqPrefix,
+                onChanged: (_) => _buildSeq(),
+                maxLength: 120,
+                buildCounter: arCounter,
+                style: TextStyle(color: AppColors.tx, fontSize: 15),
+                decoration: fieldDecoration(
+                    hint: tr('قبل الرقم: INV- أو رابط ينتهي بـ /',
+                        'Before the number: INV- or a link ending in /')),
+              ),
+              Row(children: [
+                Expanded(
+                  child: TextField(
+                    controller: _seqStart,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => _buildSeq(),
+                    style: TextStyle(color: AppColors.tx, fontSize: 15),
+                    decoration: fieldDecoration(hint: tr('من رقم', 'Start at')),
+                  ),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _seqCount,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => _buildSeq(),
+                    style: TextStyle(color: AppColors.tx, fontSize: 15),
+                    decoration: fieldDecoration(hint: tr('كم واحد', 'How many')),
+                  ),
+                ),
+              ]),
+              if (_codes.isNotEmpty)
+                Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text(
+                    tr('من ${_codes.first.data} لـ ${_codes.last.data}',
+                        'From ${_codes.first.data} to ${_codes.last.data}'),
+                    textDirection: TextDirection.ltr,
+                    textAlign: isEn ? TextAlign.left : TextAlign.right,
+                    style: TextStyle(fontSize: 12.5, color: AppColors.mut),
+                  ),
+                ),
+            ],
             if (_paste) ...[
               SizedBox(height: 12),
               TextField(
@@ -531,16 +649,32 @@ class _BulkCreateScreenState extends State<BulkCreateScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final g in SheetGrid.values)
+              for (final g in SheetGrid.sheets)
                 PickChip(
                   label: switch (g) {
                     SheetGrid.g2x3 =>
                       tr('${g.label} · كبار', '${g.label} · large'),
                     SheetGrid.g3x4 =>
                       tr('${g.label} · وسط', '${g.label} · medium'),
-                    SheetGrid.g4x5 =>
-                      tr('${g.label} · صغار', '${g.label} · small'),
+                    _ => tr('${g.label} · صغار', '${g.label} · small'),
                   },
+                  selected: g == _grid,
+                  onTap: () => setState(() => _grid = g),
+                ),
+            ]),
+            SizedBox(height: 12),
+            Text(tr('ورق ستيكرات', 'Sticker sheets'),
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.tx2)),
+            SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final g in SheetGrid.stickers)
+                PickChip(
+                  label: tr('${g.label} · ${arDigits(g.perPage)} ستيكر',
+                      '${g.label} · ${g.perPage} labels'),
+                  icon: Icons.sell_outlined,
                   selected: g == _grid,
                   onTap: () => setState(() => _grid = g),
                 ),
@@ -564,7 +698,9 @@ class _BulkCreateScreenState extends State<BulkCreateScreen> {
               onChanged: (v) => setState(() => _showLabel = v),
             ),
             SwitchRow(
-              label: tr('رقم بزاوية كل رمز', 'Number in the corner'),
+              label: _grid.sticker
+                  ? tr('رقم كبير جنب الرمز', 'Big number next to the code')
+                  : tr('رقم بزاوية كل رمز', 'Number in the corner'),
               value: _showNumber,
               onChanged: (v) => setState(() => _showNumber = v),
             ),
