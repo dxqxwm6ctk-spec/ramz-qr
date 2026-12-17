@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../data/brand_kit.dart';
 import '../data/history_store.dart';
 import '../data/pro.dart';
 import '../data/settings.dart';
@@ -21,6 +22,7 @@ import '../posters/poster_templates.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/qr_view.dart';
+import 'brand_kit_screen.dart';
 import 'design_editor_screen.dart';
 import 'paywall_screen.dart';
 
@@ -89,13 +91,20 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
   /// قوالب الشخصيات والأفكار كلها برو، إلا القليل المجاني.
   bool _locked(PosterTemplate t) =>
       !_pro &&
-      t.category.isProCategory &&
-      !kFreeTemplateIds.contains(t.id);
+      ((t.category.isProCategory && !kFreeTemplateIds.contains(t.id)) ||
+          _optsFor(t).palette < 0);
+
+  /// المقفول بس عشان ألوان الهوية (القالب نفسه مجاني).
+  bool get _brandOnly =>
+      !_pro &&
+      _o.palette < 0 &&
+      !(_t.category.isProCategory && !kFreeTemplateIds.contains(_t.id));
 
   /// قبل الحفظ أو المشاركة أو الطباعة: القالب لازم يكون مفتوح.
   Future<bool> _unlocked() async {
     if (!_locked(_t)) return true;
-    return requirePro(context, ProFeature.templates);
+    return requirePro(
+        context, _brandOnly ? ProFeature.brand : ProFeature.templates);
   }
 
   @override
@@ -563,7 +572,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
 
   Widget _preview() {
     final o = _o;
-    final transparent = _t.palettes[o.palette.clamp(0, _t.palettes.length - 1)].transparent;
+    final transparent = _t.paletteAt(o.palette).transparent;
     return LayoutBuilder(builder: (context, c) {
       final aspect = o.size.aspect;
       var h = c.maxHeight - 8;
@@ -692,7 +701,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Stack(fit: StackFit.expand, children: [
-                      if (t.palettes[o.palette.clamp(0, t.palettes.length - 1)].transparent)
+                      if (t.paletteAt(o.palette).transparent)
                         CustomPaint(painter: _Checker(cell: 6)),
                       RepaintBoundary(child: _posterPaint(t, o)),
                       if (_locked(t))
@@ -850,6 +859,30 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
             spacing: 10,
             runSpacing: 10,
             children: [
+              if (t.supportsBrand)
+                ListenableBuilder(
+                  listenable: BrandKit.instance,
+                  builder: (context, _) => _BrandSwatch(
+                    selected: o.palette < 0,
+                    onTap: () async {
+                      if (!BrandKit.instance.isSet) {
+                        await Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => const BrandKitScreen()));
+                        if (!mounted || !BrandKit.instance.isSet) return;
+                      }
+                      final b = BrandKit.instance;
+                      var next = _o.copyWith(palette: kBrandPalette);
+                      if (t.supportsLogo && b.logo != null) {
+                        next = next.copyWith(logo: () => b.logo, showLogo: true);
+                      }
+                      if (t.hasShopName && t.shopAr.isEmpty && b.name.trim().isNotEmpty) {
+                        next = next.copyWith(shopName: b.name.trim());
+                        _shop.text = b.name.trim();
+                      }
+                      _update(next);
+                    },
+                  ),
+                ),
               for (final (i, p) in t.palettes.indexed)
                 _Swatch(
                   palette: p,
@@ -949,7 +982,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
           Tap(
             onTap: () => showPaywall(context,
                 feature: _locked(_t)
-                    ? ProFeature.templates
+                    ? (_brandOnly ? ProFeature.brand : ProFeature.templates)
                     : ProFeature.watermark),
             semanticLabel: tr('رَمز برو', 'Ramz Pro'),
             child: Container(
@@ -1108,6 +1141,44 @@ class _Swatch extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// "هويتي": ألوان العلامة المحفوظة.
+class _BrandSwatch extends StatelessWidget {
+  const _BrandSwatch({required this.selected, required this.onTap});
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = BrandKit.instance;
+    return Tap(
+      onTap: onTap,
+      semanticLabel: tr('ألوان هويتي', 'My brand colours'),
+      selected: selected,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        AnimatedContainer(
+          duration: Duration(milliseconds: 160),
+          width: 46,
+          height: 46,
+          padding: EdgeInsets.all(selected ? 3 : 0),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+                color: selected ? AppColors.lime : AppColors.line2,
+                width: selected ? 2.5 : 1),
+          ),
+          child: ClipOval(
+            child: b.isSet
+                ? CustomPaint(painter: _SwatchPainter(b.palette))
+                : Container(
+                    color: AppColors.s2,
+                    child: Icon(Icons.add_rounded, color: AppColors.mut, size: 20)),
+          ),
+        ),
+      ]),
+    );
+  }
 }
 
 class _SwatchPainter extends CustomPainter {

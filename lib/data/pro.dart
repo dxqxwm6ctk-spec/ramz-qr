@@ -57,6 +57,10 @@ enum ProFeature {
   backup,
   folders,
   design,
+  brand,
+  inventory,
+  widget,
+  animate,
 }
 
 extension ProFeatureInfo on ProFeature {
@@ -84,6 +88,14 @@ extension ProFeatureInfo on ProFeature {
             'More than $kFreeFolders folders is part of Pro'),
         ProFeature.design => tr('حفظ ومشاركة التصميم من الصفر من برو',
             'Saving and sharing your own designs is part of Pro'),
+        ProFeature.brand => tr('هوية علامتك على كل القوالب من برو',
+            'Your brand on every template is part of Pro'),
+        ProFeature.inventory => tr('الجرد وتصدير الكميات من برو',
+            'Stock counts and export are part of Pro'),
+        ProFeature.widget => tr('رمزك على الشاشة الرئيسية من برو',
+            'Your code on the Home Screen is part of Pro'),
+        ProFeature.animate => tr('الرمز المتحرك للستوري من برو',
+            'Animated codes for stories are part of Pro'),
       };
 }
 

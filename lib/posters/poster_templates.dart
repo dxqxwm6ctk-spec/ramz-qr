@@ -1,3 +1,5 @@
+import '../data/brand_kit.dart';
+import '../data/pro.dart';
 import 'package:flutter/material.dart';
 
 import '../data/qr_item.dart';
@@ -890,14 +892,22 @@ class PosterOptions {
       shop = wifiName(item.data) ?? item.title;
     }
     final file = item?.style.logoFile;
+    // هوية العلامة بتنطبق لحالها (لمشتركين برو، والمجاني بيجرّبها من الألوان).
+    final b = BrandKit.instance;
+    final brand = b.active && Pro.instance.isPro && t.supportsBrand;
+    if (brand && t.hasShopName && t.shopAr.isEmpty && b.name.trim().isNotEmpty) {
+      shop = b.name.trim();
+    }
+    final logo = brand && b.logo != null ? b.logo : file;
     return PosterOptions(
       header: t.defaultHeader,
       caption: t.defaultCaption,
       footer: t.defaultFooter,
       shopName: shop,
+      palette: brand ? kBrandPalette : 0,
       size: t.defaultSize,
-      logo: t.supportsLogo ? file : null,
-      showLogo: t.supportsLogo && file != null,
+      logo: t.supportsLogo ? logo : null,
+      showLogo: t.supportsLogo && logo != null,
     );
   }
 
@@ -3026,4 +3036,14 @@ PosterTemplate? templateById(String id) {
     if (t.id == id) return t;
   }
   return null;
+}
+
+extension PosterBrand on PosterTemplate {
+  /// القالب بيقبل ألوان الهوية؟ (الملصقات الشفافة لا).
+  bool get supportsBrand => !palettes.every((p) => p.transparent);
+
+  /// لوحة الألوان المختارة (رقم سالب = ألوان هويتي).
+  PosterPalette paletteAt(int i) => i < 0 && supportsBrand
+      ? BrandKit.instance.palette
+      : palettes[i.clamp(0, palettes.length - 1)];
 }

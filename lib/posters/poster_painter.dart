@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../data/brand_kit.dart';
 import '../data/qr_content.dart';
 import '../data/qr_item.dart';
 import '../l10n.dart';
@@ -32,7 +33,9 @@ class PosterPainter extends CustomPainter {
     this.codeLogo,
     this.watermark = false,
     this.guard = false,
-  });
+  }) : _brand = options.palette < 0 ? BrandKit.instance.signature : 0;
+
+  final int _brand;
 
   final PosterTemplate template;
   final QrItem item;
@@ -71,7 +74,8 @@ class PosterPainter extends CustomPainter {
       old.logo != logo ||
       old.codeLogo != codeLogo ||
       old.watermark != watermark ||
-      old.guard != guard;
+      old.guard != guard ||
+      old._brand != _brand;
 }
 
 /// يصدّر البوستر كصورة PNG بالمقاس الكامل (A4 = 2480×3508، ستوري = 1080×1920،
@@ -325,7 +329,7 @@ void _paintScene(
 
 class _Ctx {
   _Ctx(this.c, this.size, this.t, this.item, this.o, this.logo, this.codeLogo)
-      : pal = t.palettes[o.palette.clamp(0, t.palettes.length - 1)],
+      : pal = t.paletteAt(o.palette),
         u = size.width / 100,
         rnd = math.Random(_seed(t.id));
 

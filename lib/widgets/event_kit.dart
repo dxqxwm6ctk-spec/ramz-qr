@@ -729,18 +729,26 @@ class CodeScanner extends StatefulWidget {
     super.key,
     required this.onCode,
     this.repeatGap = const Duration(seconds: 2),
+    this.formats = const [BarcodeFormat.qrCode],
+    this.onFormat,
   });
 
   final FutureOr<void> Function(String raw) onCode;
   final Duration repeatGap;
+
+  /// أنواع الرموز (QR بس، أو كل الباركودات للجرد).
+  final List<BarcodeFormat> formats;
+
+  /// نوع آخر رمز انمسح (بيتنادى قبل onCode).
+  final void Function(String format)? onFormat;
 
   @override
   State<CodeScanner> createState() => _CodeScannerState();
 }
 
 class _CodeScannerState extends State<CodeScanner> {
-  final _controller = MobileScannerController(
-    formats: const [BarcodeFormat.qrCode],
+  late final _controller = MobileScannerController(
+    formats: widget.formats,
     detectionSpeed: DetectionSpeed.normal,
   );
   String? _lastRaw;
@@ -757,10 +765,12 @@ class _CodeScannerState extends State<CodeScanner> {
   Future<void> _detect(BarcodeCapture cap) async {
     if (_busy) return;
     String? raw;
+    var format = '';
     for (final b in cap.barcodes) {
       final v = b.rawValue;
       if (v != null && v.trim().isNotEmpty) {
         raw = v;
+        format = b.format.name;
         break;
       }
     }
@@ -774,6 +784,7 @@ class _CodeScannerState extends State<CodeScanner> {
     _lastAt = now;
     _busy = true;
     try {
+      widget.onFormat?.call(format);
       await widget.onCode(raw);
     } finally {
       _busy = false;

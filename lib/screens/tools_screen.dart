@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/link_check.dart';
+import '../data/pro.dart';
 import '../data/qr_item.dart';
 import '../data/settings.dart';
 import '../l10n.dart';
@@ -12,9 +13,11 @@ import '../widgets/common.dart';
 import '../widgets/folder_sheet.dart';
 import '../widgets/link_guard.dart';
 import 'attendance_screen.dart';
+import 'brand_kit_screen.dart';
 import 'bulk_create_screen.dart';
 import 'create_screen.dart';
 import 'history_screen.dart';
+import 'inventory_screen.dart';
 import 'nav.dart';
 import 'paywall_screen.dart';
 import 'design_editor_screen.dart';
@@ -174,6 +177,26 @@ class ToolsScreen extends StatelessWidget {
                 subtitle: _typeHint(t),
                 onTap: () => _push(context, CreateScreen(startType: t)),
               ),
+          ]),
+          _section(tr('للشغل والمحلات', 'For business'), [
+            _Tool(
+              icon: Icons.workspace_premium_outlined,
+              color: Color(0xFFB06AE0),
+              title: tr('هوية علامتك', 'Brand kit'),
+              subtitle: tr('لوجو وألوان وخط، بتنحط عكل تصميم',
+                  'Logo, colors and font on every design'),
+              trailing: _ProTag(),
+              onTap: () => _push(context, const BrandKitScreen()),
+            ),
+            _Tool(
+              icon: Icons.inventory_2_outlined,
+              color: Color(0xFFF2A93B),
+              title: tr('الجرد', 'Stock count'),
+              subtitle: tr('امسح البضاعة وعدّها، وصدّرها إكسل',
+                  'Scan, count and export to Excel'),
+              trailing: _ProTag(),
+              onTap: () => _push(context, const InventoryScreen()),
+            ),
           ]),
           _section(tr('للفعاليات والمشاريع', 'Events & projects'), [
             _Tool(
@@ -768,4 +791,16 @@ class _LinkCheckerState extends State<_LinkChecker> {
       ),
     );
   }
+}
+
+
+class _ProTag extends StatelessWidget {
+  const _ProTag();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Pro.instance,
+        builder: (context, _) =>
+            Pro.instance.isPro ? SizedBox.shrink() : ProBadge(small: true),
+      );
 }

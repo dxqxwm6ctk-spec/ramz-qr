@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'data/brand_kit.dart';
 import 'data/history_store.dart';
 import 'data/pro.dart';
 import 'data/settings.dart';
@@ -19,6 +20,7 @@ Future<void> main() async {
   await AppSettings.instance.load();
   await HistoryStore.instance.load();
   await Pro.instance.init();
+  await BrandKit.instance.load();
   runApp(RamzApp());
   // الويدجت واختصار الأيقونة بيفتحوا الكاميرا مباشرة.
   await LaunchActions.init(onScan: () {

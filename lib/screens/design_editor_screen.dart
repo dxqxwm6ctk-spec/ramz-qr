@@ -9,9 +9,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/brand_kit.dart';
 import '../data/history_store.dart';
 import '../data/pro.dart';
 import '../data/qr_item.dart';
+import '../design/design_brand.dart';
 import '../design/design_doc.dart';
 import '../l10n.dart';
 import '../native/capture_guard.dart';
@@ -20,6 +22,7 @@ import '../theme.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/common.dart';
 import '../widgets/qr_view.dart';
+import 'brand_kit_screen.dart';
 import 'paywall_screen.dart';
 
 const _kDraftKey = 'design_draft_v1';
@@ -90,7 +93,7 @@ class _DesignEditorScreenState extends State<DesignEditorScreen> {
   @override
   void initState() {
     super.initState();
-    _doc = widget.initial ?? DesignDoc.starter(_defaultItem);
+    _doc = widget.initial ?? _starter();
     _sel = widget.selected;
     if (widget.initial == null && widget.item == null) _restoreDraft();
   }
@@ -110,6 +113,23 @@ class _DesignEditorScreenState extends State<DesignEditorScreen> {
       final p = await SharedPreferences.getInstance();
       await p.setString(_kDraftKey, _doc.encode());
     } catch (_) {}
+  }
+
+  /// بداية جديدة، بهوية العلامة إذا محفوظة.
+  DesignDoc _starter() {
+    final d = DesignDoc.starter(_defaultItem);
+    if (BrandKit.instance.active) applyBrandTo(d);
+    return d;
+  }
+
+  Future<void> _applyBrand() async {
+    if (!BrandKit.instance.isSet) {
+      await Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const BrandKitScreen()));
+      if (!mounted || !BrandKit.instance.isSet) return;
+    }
+    _change(() => applyBrandTo(_doc));
+    showToast(context, tr('لبّسنا التصميم هويتك', 'Your brand is on the design'));
   }
 
   // ------------------- التعديل والتراجع -------------------
@@ -693,6 +713,7 @@ class _DesignEditorScreenState extends State<DesignEditorScreen> {
             _tool(Icons.image_outlined, tr('صورة', 'Photo'), _addImage),
             _tool(Icons.format_color_fill_rounded, tr('الخلفية', 'Background'),
                 _backgroundSheet),
+            _tool(Icons.workspace_premium_outlined, tr('هويتي', 'My brand'), _applyBrand),
             _tool(Icons.aspect_ratio_rounded, tr('المقاس', 'Size'), _sizeSheet),
             _tool(Icons.layers_outlined, tr('الطبقات', 'Layers'), _layersSheet),
           ],
@@ -1015,7 +1036,7 @@ class _DesignEditorScreenState extends State<DesignEditorScreen> {
         spacing: 10,
         runSpacing: 10,
         children: [
-          for (final c in kDesignSwatches)
+          for (final c in [...brandSwatches(), ...kDesignSwatches])
             Tap(
               onTap: () => pick(c.toARGB32()),
               semanticLabel: '#${c.toARGB32().toRadixString(16)}',
@@ -1435,7 +1456,7 @@ class _DesignEditorScreenState extends State<DesignEditorScreen> {
               onTap: () {
                 _change(() {
                   final keep = _doc.size;
-                  _doc = DesignDoc.starter(_defaultItem)..size = keep;
+                  _doc = _starter()..size = keep;
                   _sel = null;
                 });
                 Navigator.of(ctx).pop();
