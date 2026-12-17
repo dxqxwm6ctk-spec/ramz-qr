@@ -305,6 +305,10 @@ void _paintScene(
       _bizSale(x);
     case PosterScene.bizTicket:
       _bizTicket(x);
+    case PosterScene.bizChips:
+      _bizChips(x);
+    case PosterScene.bizListing:
+      _bizChips(x, band: true);
   }
 }
 
@@ -349,6 +353,10 @@ class _Ctx {
 
   DoodleInk get ink => pal.doodleInk;
 
+  /// لون نص واضح فوق لون المميز.
+  Color get onAccent =>
+      pal.accent.computeLuminance() > 0.45 ? const Color(0xFF15171A) : Colors.white;
+
   /// لون حد الرسومات العامة (السهم، النجوم...).
   Color get decoLine => pal.isDark ? pal.text : pal.ink;
 
@@ -380,6 +388,10 @@ class _Ctx {
         }
       case PosterCategory.ideas:
       case PosterCategory.business:
+      case PosterCategory.work:
+      case PosterCategory.property:
+      case PosterCategory.events:
+      case PosterCategory.community:
         break;
       case PosterCategory.curiosity:
         // شبكة نقاط خفيفة.

@@ -87,9 +87,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
   /// قوالب الشخصيات والأفكار كلها برو، إلا القليل المجاني.
   bool _locked(PosterTemplate t) =>
       !_pro &&
-      (t.category == PosterCategory.business ||
-          t.category == PosterCategory.characters ||
-          t.category == PosterCategory.ideas) &&
+      t.category.isProCategory &&
       !kFreeTemplateIds.contains(t.id);
 
   /// قبل الحفظ أو المشاركة أو الطباعة: القالب لازم يكون مفتوح.
@@ -748,6 +746,10 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
         decoration: fieldDecoration(hint: hint),
       );
 
+  /// قوالب بتعرض "السطر الأخير" كبطاقات تفاصيل.
+  static bool _chipFooter(PosterTemplate t) =>
+      t.scene == PosterScene.bizChips || t.scene == PosterScene.bizListing;
+
   Widget _editor() {
     final o = _o;
     final t = _t;
@@ -775,7 +777,7 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   children: [
-                    for (final p in captionPresets)
+                    for (final p in captionPresetsFor(t))
                       Padding(
                         padding: EdgeInsetsDirectional.only(end: 6),
                         child: _Chip(
@@ -792,23 +794,36 @@ class _PosterStudioScreenState extends State<PosterStudioScreen> {
                   ],
                 ),
               ),
-              if (t.hasHeader) ...[
+              if (t.hasHeader || t.category.isBusiness) ...[
                 SizedBox(height: 12),
                 _label(tr('العنوان', 'Title')),
-                _field(_header, t.defaultHeader, (v) => _update(_o.copyWith(header: v))),
+                _field(_header, t.defaultHeader.isEmpty ? tr('اختياري', 'Optional') : t.defaultHeader,
+                    (v) => _update(_o.copyWith(header: v))),
               ],
               if (t.hasShopName) ...[
                 SizedBox(height: 12),
                 _label(t.id == 'print_wifi'
                     ? tr('اسم الشبكة أو المكان', 'Network or place name')
-                    : tr('اسم المحل أو الحساب', 'Shop or account name')),
-                _field(_shop, tr('مثلًا: مقهى الحارة', 'e.g. Corner Café'),
+                    : t.shopAr.isNotEmpty
+                        ? tr('النص الكبير', 'Main text')
+                        : tr('اسم المحل أو الحساب', 'Shop or account name')),
+                _field(
+                    _shop,
+                    t.shopAr.isNotEmpty
+                        ? tr(t.shopAr, t.shopEn)
+                        : tr('مثلًا: مقهى الحارة', 'e.g. Corner Café'),
                     (v) => _update(_o.copyWith(shopName: v))),
               ],
-              if (t.hasFooter) ...[
+              if (t.hasFooter || t.category.isBusiness) ...[
                 SizedBox(height: 12),
-                _label(tr('السطر الأخير', 'Footer')),
-                _field(_footer, t.defaultFooter, (v) => _update(_o.copyWith(footer: v))),
+                _label(_chipFooter(t)
+                    ? tr('التفاصيل (كل سطر بطاقة لحاله)', 'Details (one per line)')
+                    : tr('السطر الأخير', 'Footer')),
+                _field(
+                    _footer,
+                    t.defaultFooter.isEmpty ? tr('اختياري', 'Optional') : t.defaultFooter,
+                    (v) => _update(_o.copyWith(footer: v)),
+                    maxLines: t.defaultFooter.contains('\n') || _chipFooter(t) ? 4 : 1),
               ],
             ],
           ),

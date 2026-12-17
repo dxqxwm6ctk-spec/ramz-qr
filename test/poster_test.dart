@@ -137,7 +137,7 @@ void main() {
     ));
     await tester.pump();
     expect(find.text('استوديو التصاميم'), findsOneWidget);
-    expect(find.text(kFeaturedCaption), findsWidgets);
+    expect(find.text(captionPresetsFor(kPosterTemplates.first).first), findsWidgets);
     expect(tester.takeException(), isNull);
 
     // نبدّل لفئة الطباعة.

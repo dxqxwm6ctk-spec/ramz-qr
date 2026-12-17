@@ -90,6 +90,10 @@ const kFreeHuntStations = 3;
 
 /// قوالب الشخصيات والأفكار المجانية (الباقي برو).
 const kFreeTemplateIds = {
+  'work_apply',
+  'prop_rent',
+  'ev_birthday',
+  'com_lost',
   'char_peace',
   'char_blob',
   'char_wallet',

@@ -336,8 +336,5 @@ class ProTable extends StatelessWidget {
     );
   }
 
-  static bool _proCategory(PosterCategory c) =>
-      c == PosterCategory.business ||
-      c == PosterCategory.characters ||
-      c == PosterCategory.ideas;
+  static bool _proCategory(PosterCategory c) => c.isProCategory;
 }

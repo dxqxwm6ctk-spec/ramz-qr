@@ -656,3 +656,178 @@ void _bizTicket(_Ctx x) {
 
 /// لغة الواجهة (للترتيب يمين/يسار).
 bool get isEnUi => isEn;
+
+// ---------------- ١١) بطاقات تفاصيل (وظيفة، سيرة، موعد، صف...) ----------------
+
+/// أسطر "السطر الأخير" كبطاقات صغيرة: كل سطر بطاقة.
+List<String> _chipItems(_Ctx x) => x.o.footer
+    .split(RegExp(r'\n|•'))
+    .map((s) => s.trim())
+    .where((s) => s.isNotEmpty)
+    .take(8)
+    .toList();
+
+/// يرتّب البطاقات بأسطر بالنص، ويرجّع آخر نقطة تحتها.
+double _chipWrap(_Ctx x, List<String> items, double top,
+    {required double left,
+    required double width,
+    double size = 4,
+    bool filled = false}) {
+  final u = x.u;
+  if (items.isEmpty) return top;
+  final padH = size * 0.9, padV = size * 0.45, gap = size * 0.55;
+  final ps = [
+    for (final s in items)
+      x.fit(_isolateLtr(s),
+          maxW: width - padH * 2,
+          maxH: size * 2,
+          maxSize: size,
+          family: kSansFont,
+          weight: FontWeight.w600,
+          color: filled ? x.onAccent : x.pal.text,
+          maxLines: 1,
+          height: 1.25)
+  ];
+  final rtl = hasArabic(items.join());
+  // تقسيم لأسطر.
+  final rows = <List<int>>[[]];
+  var rowW = 0.0;
+  for (final (i, p) in ps.indexed) {
+    final cw = p.width + padH * 2;
+    if (rows.last.isNotEmpty && rowW + gap + cw > width) {
+      rows.add([]);
+      rowW = 0;
+    }
+    rowW += (rows.last.isEmpty ? 0 : gap) + cw;
+    rows.last.add(i);
+  }
+  var y = top;
+  final chipH = size * 1.25 + padV * 2;
+  for (final row in rows) {
+    final ws = [for (final i in row) ps[i].width + padH * 2];
+    final total = ws.fold<double>(0, (a, b) => a + b) + gap * (row.length - 1);
+    var cx = left + (width - total) / 2;
+    final order = rtl ? row.reversed.toList() : row;
+    final wOrder = rtl ? ws.reversed.toList() : ws;
+    for (final (k, i) in order.indexed) {
+      final r = Rect.fromLTWH(cx, y, wOrder[k], chipH);
+      final rr = RRect.fromRectAndRadius(r, Radius.circular(chipH / 2));
+      if (filled) {
+        x.c.drawRRect(rr, Paint()..color = x.pal.accent);
+      } else {
+        x.c.drawRRect(
+            rr,
+            Paint()
+              ..color = x.pal.text.withValues(alpha: x.pal.isDark ? .1 : .07));
+        x.c.drawRRect(
+            rr,
+            Paint()
+              ..color = x.pal.text.withValues(alpha: .22)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = u * 0.25);
+      }
+      final p = ps[i];
+      p.paint(
+          x.c, Offset(r.center.dx - p.width / 2, r.center.dy - p.height / 2));
+      cx += wOrder[k] + gap;
+    }
+    y += chipH + gap;
+  }
+  return y - gap;
+}
+
+/// شريط علوي بلون المميز فيه العنوان (للبيع، مفقود، نوظّف...).
+double _accentBand(_Ctx x, double height, {double size = 13}) {
+  final u = x.u;
+  final band = Rect.fromLTWH(0, 0, x.w, height * u);
+  x.c.drawRect(band, Paint()..color = x.pal.accent);
+  _bt(x, x.o.header, band.deflate(3 * u),
+      size: size * u, weight: FontWeight.w700, color: x.onAccent, height: 1.1);
+  return band.bottom;
+}
+
+void _bizChips(_Ctx x, {bool band = false}) {
+  final u = x.u;
+  final chips = _chipItems(x);
+  if (x.aspect < 1.2) {
+    // مربع: الرمز بجنب والتفاصيل بجنب.
+    var top = 8 * u;
+    if (band) {
+      top = _accentBand(x, 18, size: 10) + 3 * u;
+      x.c.save();
+      x.c.translate(0, 8 * u);
+    }
+    final col = _squareSplit(x, radius: 3.5, accentRing: !band);
+    if (band) x.c.restore();
+    var y = math.max(top, col.top);
+    final rows = <(String, double, FontWeight, Color, int)>[
+      if (!band) (x.o.header, 4.4 * u, FontWeight.w600, x.pal.accent, 1),
+      (x.o.shopName, 6.4 * u, FontWeight.w700, x.pal.text, 2),
+    ];
+    final hs = [
+      for (final r in rows)
+        if (r.$1.trim().isNotEmpty) r.$2 * 1.35 * r.$5
+    ];
+    final textH = hs.fold<double>(0, (a, b) => a + b) +
+        2 * u * math.max(0, hs.length - 1);
+    final chipsH = chips.isEmpty ? 0.0 : chips.length * 7.2 * u;
+    final capH = x.o.caption.trim().isEmpty ? 0.0 : 12 * u;
+    final total = textH + (chipsH > 0 ? chipsH + 3 * u : 0) + capH;
+    y += math.max(0, (x.h - 6 * u - y - total) / 2);
+    _column(x, Rect.fromLTWH(col.left, y, col.width, textH), rows, gap: 2);
+    y += textH + 3 * u;
+    for (final c in chips) {
+      final b =
+          _chipWrap(x, [c], y, left: col.left, width: col.width, size: 3.3 * u);
+      y = b + 1.6 * u;
+    }
+    _bt(x, x.o.caption, Rect.fromLTWH(col.left, y + 1 * u, col.width, capH),
+        size: 3.4 * u,
+        color: x.pal.text.withValues(alpha: .8),
+        lines: 3,
+        height: 1.4);
+    return;
+  }
+  final story = x.aspect > 1.6;
+  var y = (story ? 12 : 8) * u;
+  if (band) {
+    y = _accentBand(x, story ? 30 : 24, size: 14) + 5 * u;
+  } else {
+    _corners(x, 5);
+  }
+  final lg = _bizLogo(x, Offset(50 * u, y + 6 * u), 12 * u);
+  if (lg > 0) y += lg + 2.5 * u;
+  if (!band) {
+    final hr = _bt(x, x.o.header, Rect.fromLTWH(10 * u, y, 80 * u, 7 * u),
+        size: 5 * u, weight: FontWeight.w600, color: x.pal.accent);
+    y = (x.o.header.trim().isEmpty ? y : hr.bottom) + 1.5 * u;
+  }
+  final nr = _bt(x, x.o.shopName, Rect.fromLTWH(8 * u, y, 84 * u, 20 * u),
+      size: (band ? 7.5 : 9.5) * u,
+      weight: FontWeight.w700,
+      lines: 2,
+      height: 1.2);
+  y = (x.o.shopName.trim().isEmpty ? y : nr.bottom) + 4 * u;
+  if (chips.isNotEmpty) {
+    y = _chipWrap(x, chips, y, left: 8 * u, width: 84 * u, size: 4 * u) + 5 * u;
+  }
+  final capH = 10 * u;
+  final bottom = x.h - (story ? 12 : 7) * u;
+  final side = math.min((story ? 66 : 54) * u, bottom - y - capH - 2 * u);
+  final card = Rect.fromLTWH(
+      50 * u - side / 2,
+      y + math.max(0, (bottom - y - capH - 2 * u - side) / (story ? 2 : 3)),
+      side,
+      side);
+  if (!band) {
+    x.c.drawRRect(
+        RRect.fromRectAndRadius(card.inflate(1.4 * u), Radius.circular(5 * u)),
+        Paint()..color = x.pal.accent);
+  }
+  _codeCard(x, card, radius: 3.6);
+  _bt(x, x.o.caption, Rect.fromLTWH(10 * u, card.bottom + 3 * u, 80 * u, capH),
+      size: 4.3 * u,
+      color: x.pal.text.withValues(alpha: .85),
+      lines: 2,
+      height: 1.4);
+}
