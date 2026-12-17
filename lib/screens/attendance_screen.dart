@@ -449,7 +449,9 @@ class _EventScreenState extends State<EventScreen> {
     });
   }
 
-  Future<void> _exportCsv(BuildContext btn) async {
+  Future<void> _exportCsv(BuildContext btn) => _export(btn, excel: false);
+
+  Future<void> _export(BuildContext btn, {required bool excel}) async {
     final e = _event;
     if (e == null) return;
     if (e.guests.isEmpty) {
@@ -458,12 +460,44 @@ class _EventScreenState extends State<EventScreen> {
     }
     final origin = originOf(btn);
     if (!await requirePro(context, ProFeature.attendance) || !mounted) return;
+    final base = safeFileName('${tr('حضور', 'attendance')} ${e.name}', 'attendance');
+    if (excel) {
+      await shareBytes(context, attendanceXlsx(e),
+          fileName: '$base.xlsx',
+          mimeType:
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          origin: origin);
+      return;
+    }
     final bytes = utf8.encode(attendanceCsv(e));
     await shareBytes(context, bytes,
-        fileName:
-            '${safeFileName('${tr('حضور', 'attendance')} ${e.name}', 'attendance')}.csv',
-        mimeType: 'text/csv',
-        origin: origin);
+        fileName: '$base.csv', mimeType: 'text/csv', origin: origin);
+  }
+
+  /// تذاكر مرقّمة بالعدد (بدون أسماء). المجاني لحد kFreeNumberedTickets.
+  Future<void> _byCount() async {
+    final e = _event;
+    if (e == null) return;
+    final r = await showModalBottomSheet<(int, String)>(
+      context: context,
+      isScrollControlled: true,
+      useRootNavigator: true,
+      builder: (_) => _CountSheet(room: kMaxGuests - e.guests.length),
+    );
+    if (r == null || !mounted) return;
+    final (n, label) = r;
+    if (n > kFreeNumberedTickets &&
+        !await requirePro(context, ProFeature.attendance)) {
+      return;
+    }
+    final now = _event;
+    if (now == null || !mounted) return;
+    final guests = numberedGuests(n,
+        label: label,
+        start: now.guests.length + 1,
+        usedIds: {for (final g in now.guests) g.ticketId});
+    final added = await _store.addGuests(now.id, guests);
+    _added(guests.length, added);
   }
 
   Future<void> _shareTicket(Guest g, Rect? origin) async {
@@ -804,8 +838,16 @@ class _EventScreenState extends State<EventScreen> {
         ]),
         SizedBox(height: 10),
         Row(children: [
-          btn(tr('صدّر الحضور (CSV)', 'Export attendance (CSV)'),
-              Icons.table_view_outlined, _exportCsv),
+          btn(tr('تذاكر بالعدد', 'Tickets by count'),
+              Icons.confirmation_number_outlined, (_) => _byCount()),
+        ]),
+        SizedBox(height: 10),
+        Row(children: [
+          btn(tr('الحضور إكسل', 'Attendance Excel'), Icons.table_view_outlined,
+              (b) => _export(b, excel: true)),
+          SizedBox(width: 10),
+          btn(tr('الحضور CSV', 'Attendance CSV'), Icons.description_outlined,
+              _exportCsv),
         ]),
       ]),
     );
@@ -990,6 +1032,111 @@ class _NamesSheetState extends State<_NamesSheet> {
                     ? tr('ضيف', 'Add')
                     : tr('ضيف ${arDigits(_count)}', 'Add $_count'),
                 onTap: _count == 0 ? null : () => Navigator.pop(context, _ctl.text),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// كم تذكرة بدنا (بدون أسماء).
+const kFreeNumberedTickets = 10;
+
+class _CountSheet extends StatefulWidget {
+  const _CountSheet({required this.room});
+  final int room;
+
+  @override
+  State<_CountSheet> createState() => _CountSheetState();
+}
+
+class _CountSheetState extends State<_CountSheet> {
+  final _n = TextEditingController(text: '50');
+  final _label = TextEditingController(text: tr('تذكرة', 'Ticket'));
+
+  @override
+  void dispose() {
+    _n.dispose();
+    _label.dispose();
+    super.dispose();
+  }
+
+  int get _count =>
+      (int.tryParse(westernDigits(_n.text.trim())) ?? 0).clamp(0, widget.room);
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    final pro = Pro.instance.isPro;
+    final n = _count;
+    return Padding(
+      padding: EdgeInsets.only(bottom: inset),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(tr('تذاكر بالعدد', 'Tickets by count'),
+                  style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.tx)),
+              SizedBox(height: 4),
+              Text(
+                  tr('كل تذكرة إلها رمز خاص فيها ورقم. عالباب كل رمز بيدخل مرة وحدة بس.',
+                      'Each ticket gets its own code and number. At the door every code gets in once.'),
+                  style: TextStyle(fontSize: 13, color: AppColors.mut)),
+              SizedBox(height: 14),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final v in [20, 50, 100, 200, 500])
+                  if (v <= widget.room)
+                    PickChip(
+                      label: arDigits('$v'),
+                      selected: n == v,
+                      onTap: () => setState(() => _n.text = '$v'),
+                    ),
+              ]),
+              SizedBox(height: 12),
+              TextField(
+                controller: _n,
+                keyboardType: TextInputType.number,
+                onChanged: (_) => setState(() {}),
+                style: TextStyle(color: AppColors.tx, fontSize: 18),
+                decoration: fieldDecoration(hint: tr('العدد', 'How many')),
+              ),
+              SizedBox(height: 10),
+              TextField(
+                controller: _label,
+                style: TextStyle(color: AppColors.tx, fontSize: 15),
+                decoration: fieldDecoration(
+                    hint: tr('الكلمة قبل الرقم: تذكرة، مقعد، VIP',
+                        'Word before the number: Ticket, Seat, VIP')),
+              ),
+              if (!pro) ...[
+                SizedBox(height: 10),
+                Row(children: [
+                  ProBadge(small: true),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                        tr('لحد ${arDigits(kFreeNumberedTickets)} تذاكر ببلاش، وأكثر من هيك مع برو',
+                            'Up to $kFreeNumberedTickets tickets free, more with Pro'),
+                        style: TextStyle(fontSize: 12.5, color: AppColors.mut)),
+                  ),
+                ]),
+              ],
+              SizedBox(height: 16),
+              PrimaryButton(
+                label: n == 0
+                    ? tr('اعمل التذاكر', 'Make tickets')
+                    : tr('اعمل ${arDigits(n)} تذكرة', 'Make $n tickets'),
+                onTap: n == 0
+                    ? null
+                    : () => Navigator.pop(context, (n, _label.text)),
               ),
             ],
           ),

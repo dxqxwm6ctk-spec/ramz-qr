@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:ramz_qr/data/attendance_store.dart';
 import 'package:ramz_qr/data/brand_kit.dart';
 import 'package:ramz_qr/data/inventory_store.dart';
 import 'package:ramz_qr/data/pro.dart';
@@ -57,6 +58,27 @@ void main() {
     ]);
     expect(b.sublist(0, 3), [0xEF, 0xBB, 0xBF]);
     expect(utf8.decode(b.sublist(3)), '"a,b","x""y",3');
+  });
+
+  test('numbered tickets: unique codes, padded numbers, Excel export',
+      () async {
+    final g = numberedGuests(120, start: 1);
+    expect(g.length, 120);
+    expect(g.first.name, 'تذكرة ٠٠١');
+    expect(g.last.name, 'تذكرة ١٢٠');
+    expect({for (final x in g) x.ticketId}.length, 120);
+    final v = numberedGuests(2, label: 'VIP', start: 9);
+    expect(v.map((x) => x.name), ['VIP ٠٠٩', 'VIP ٠١٠']);
+
+    final st = AttendanceStore.instance..resetForTest();
+    final e = await st.create('حفلة', DateTime(2026, 12, 20));
+    await st.addGuests(e.id, g.take(3).toList());
+    final ev = st.byId(e.id)!;
+    await st.checkIn(ev.id, encodeTicket(ev.id, ev.guests[1].ticketId, ev.guests[1].name));
+    final t = importSheet(attendanceXlsx(st.byId(e.id)!), 'a.xlsx');
+    expect(t.rows.first.first, 'الاسم');
+    expect(t.rows[2][3], 'نعم');
+    expect(t.rows.last, ['حضر', '1', 'من', '3']);
   });
 
   test('westernDigits turns Arabic digits back', () {
